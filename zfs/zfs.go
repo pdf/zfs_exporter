@@ -25,10 +25,29 @@ type Client interface {
 type Pool interface {
 	Name() string
 	Properties(props ...string) (PoolProperties, error)
+	Status() (Status, error)
 }
 
 // PoolProperties provides access to the properties for a pool
 type PoolProperties interface {
+	Properties() map[string]string
+}
+
+// Status provides access to the output of `zpool status` for a pool, which requires OpenZFS 2.3 or later
+type Status interface {
+	// Properties of the pool itself, such as state and error_count.
+	Properties() map[string]string
+	// ScanProperties of the most recent scrub or resilver, empty if the pool has never been scanned.
+	ScanProperties() map[string]string
+	// Vdevs of every class, flattened from each tree in depth-first order.
+	Vdevs() []VdevProperties
+	// Spares in the pool's spares list.
+	Spares() []VdevProperties
+}
+
+// VdevProperties provides access to the properties for a vdev
+type VdevProperties interface {
+	VdevName() string
 	Properties() map[string]string
 }
 

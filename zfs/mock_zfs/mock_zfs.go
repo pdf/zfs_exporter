@@ -141,6 +141,21 @@ func (mr *MockPoolMockRecorder) Properties(props ...any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockPool)(nil).Properties), props...)
 }
 
+// Status mocks base method.
+func (m *MockPool) Status() (zfs.Status, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Status")
+	ret0, _ := ret[0].(zfs.Status)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Status indicates an expected call of Status.
+func (mr *MockPoolMockRecorder) Status() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Status", reflect.TypeOf((*MockPool)(nil).Status))
+}
+
 // MockPoolProperties is a mock of PoolProperties interface.
 type MockPoolProperties struct {
 	ctrl     *gomock.Controller
@@ -177,6 +192,138 @@ func (m *MockPoolProperties) Properties() map[string]string {
 func (mr *MockPoolPropertiesMockRecorder) Properties() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockPoolProperties)(nil).Properties))
+}
+
+// MockStatus is a mock of Status interface.
+type MockStatus struct {
+	ctrl     *gomock.Controller
+	recorder *MockStatusMockRecorder
+	isgomock struct{}
+}
+
+// MockStatusMockRecorder is the mock recorder for MockStatus.
+type MockStatusMockRecorder struct {
+	mock *MockStatus
+}
+
+// NewMockStatus creates a new mock instance.
+func NewMockStatus(ctrl *gomock.Controller) *MockStatus {
+	mock := &MockStatus{ctrl: ctrl}
+	mock.recorder = &MockStatusMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockStatus) EXPECT() *MockStatusMockRecorder {
+	return m.recorder
+}
+
+// Properties mocks base method.
+func (m *MockStatus) Properties() map[string]string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Properties")
+	ret0, _ := ret[0].(map[string]string)
+	return ret0
+}
+
+// Properties indicates an expected call of Properties.
+func (mr *MockStatusMockRecorder) Properties() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockStatus)(nil).Properties))
+}
+
+// ScanProperties mocks base method.
+func (m *MockStatus) ScanProperties() map[string]string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ScanProperties")
+	ret0, _ := ret[0].(map[string]string)
+	return ret0
+}
+
+// ScanProperties indicates an expected call of ScanProperties.
+func (mr *MockStatusMockRecorder) ScanProperties() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ScanProperties", reflect.TypeOf((*MockStatus)(nil).ScanProperties))
+}
+
+// Spares mocks base method.
+func (m *MockStatus) Spares() []zfs.VdevProperties {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Spares")
+	ret0, _ := ret[0].([]zfs.VdevProperties)
+	return ret0
+}
+
+// Spares indicates an expected call of Spares.
+func (mr *MockStatusMockRecorder) Spares() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Spares", reflect.TypeOf((*MockStatus)(nil).Spares))
+}
+
+// Vdevs mocks base method.
+func (m *MockStatus) Vdevs() []zfs.VdevProperties {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Vdevs")
+	ret0, _ := ret[0].([]zfs.VdevProperties)
+	return ret0
+}
+
+// Vdevs indicates an expected call of Vdevs.
+func (mr *MockStatusMockRecorder) Vdevs() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Vdevs", reflect.TypeOf((*MockStatus)(nil).Vdevs))
+}
+
+// MockVdevProperties is a mock of VdevProperties interface.
+type MockVdevProperties struct {
+	ctrl     *gomock.Controller
+	recorder *MockVdevPropertiesMockRecorder
+	isgomock struct{}
+}
+
+// MockVdevPropertiesMockRecorder is the mock recorder for MockVdevProperties.
+type MockVdevPropertiesMockRecorder struct {
+	mock *MockVdevProperties
+}
+
+// NewMockVdevProperties creates a new mock instance.
+func NewMockVdevProperties(ctrl *gomock.Controller) *MockVdevProperties {
+	mock := &MockVdevProperties{ctrl: ctrl}
+	mock.recorder = &MockVdevPropertiesMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockVdevProperties) EXPECT() *MockVdevPropertiesMockRecorder {
+	return m.recorder
+}
+
+// Properties mocks base method.
+func (m *MockVdevProperties) Properties() map[string]string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Properties")
+	ret0, _ := ret[0].(map[string]string)
+	return ret0
+}
+
+// Properties indicates an expected call of Properties.
+func (mr *MockVdevPropertiesMockRecorder) Properties() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockVdevProperties)(nil).Properties))
+}
+
+// VdevName mocks base method.
+func (m *MockVdevProperties) VdevName() string {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VdevName")
+	ret0, _ := ret[0].(string)
+	return ret0
+}
+
+// VdevName indicates an expected call of VdevName.
+func (mr *MockVdevPropertiesMockRecorder) VdevName() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VdevName", reflect.TypeOf((*MockVdevProperties)(nil).VdevName))
 }
 
 // MockDatasets is a mock of Datasets interface.
