@@ -21,6 +21,7 @@ const (
 
 	subsystemDataset = `dataset`
 	subsystemPool    = `pool`
+	subsystemVdev    = `vdev`
 
 	propertyUnsupportedDesc = `!!! This property is unsupported, results are likely to be undesirable, please file an issue at https://github.com/pdf/zfs_exporter/issues to have this property supported !!!`
 	propertyUnsupportedMsg  = `Unsupported dataset property, results are likely to be undesirable`
