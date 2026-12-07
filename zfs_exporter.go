@@ -5,8 +5,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/pdf/zfs_exporter/v2/collector"
-	"github.com/pdf/zfs_exporter/v2/zfs"
+	"github.com/pdf/zfs_exporter/v3/collector"
+	"github.com/pdf/zfs_exporter/v3/zfs"
 
 	"github.com/alecthomas/kingpin/v2"
 	"github.com/prometheus/client_golang/prometheus"
@@ -60,6 +60,8 @@ func main() {
 		}
 		logger.Info("Using the host's ZFS", "root", *hostRoot, "zpool", info.Zpool, "zfs", info.ZFS, "version", info.Version)
 	}
+
+	logger.Info("ZFS CLI output", "json", client.HasJSON())
 
 	c, err := collector.NewZFS(collector.ZFSConfig{
 		DisableMetrics: *metricsExporterDisabled,

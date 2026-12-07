@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os/exec"
 	"strings"
@@ -34,19 +35,19 @@ func NewHostRoot(cfg HostRootConfig) (Client, HostRootInfo, error) {
 			info.ZFS = path
 		}
 	}
-	c := clientImpl{run: r}
+	c := NewClient(r)
 	if _, err := c.PoolNames(); err != nil {
 		return nil, info, fmt.Errorf("listing pools in host root %s failed, is /dev/zfs available to the container? %w", cfg.Root, err)
 	}
 	return c, info, nil
 }
 
-func (r *hostRootRunner) command(name string, args ...string) *exec.Cmd {
+func (r *hostRootRunner) Run(name string, args ...string) (io.ReadCloser, error) {
 	path, ok := r.bins[name]
 	if !ok {
 		path = name
 	}
-	return r.exec(path, args...)
+	return startCommand(r.exec(path, args...))
 }
 
 func (r *hostRootRunner) exec(path string, args ...string) *exec.Cmd {

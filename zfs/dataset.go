@@ -26,7 +26,7 @@ const (
 )
 
 type datasetsImpl struct {
-	run  runner
+	run  Runner
 	pool string
 	kind DatasetKind
 }
@@ -94,7 +94,7 @@ func newDatasetPropertiesImpl(name string) *datasetPropertiesImpl {
 	}
 }
 
-func newDatasetsImpl(run runner, pool string, kind DatasetKind) datasetsImpl {
+func newDatasetsImpl(run Runner, pool string, kind DatasetKind) datasetsImpl {
 	return datasetsImpl{
 		run:  run,
 		pool: pool,

@@ -11,8 +11,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/pdf/zfs_exporter/v2/zfs"
-	"github.com/pdf/zfs_exporter/v2/zfs/mock_zfs"
+	"github.com/pdf/zfs_exporter/v3/zfs"
+	"github.com/pdf/zfs_exporter/v3/zfs/mock_zfs"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"go.uber.org/mock/gomock"
