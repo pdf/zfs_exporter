@@ -3,7 +3,7 @@ go:
   # .github/workflows should also be updated.
   version: 1.26
 repository:
-  path: github.com/pdf/zfs_exporter/v2
+  path: github.com/pdf/zfs_exporter/v3
 build:
   flags: -a -tags netgo
   ldflags: |
