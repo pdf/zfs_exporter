@@ -2,7 +2,6 @@ package zfs
 
 import (
 	"bufio"
-	"fmt"
 	"io"
 	"strings"
 )
@@ -28,7 +27,7 @@ const (
 )
 
 type poolImpl struct {
-	run  runner
+	run  Runner
 	name string
 }
 
@@ -63,36 +62,23 @@ func (p *poolPropertiesImpl) processLine(pool string, line []string) error {
 }
 
 // PoolNames returns a list of available pool names
-func poolNames(run runner) ([]string, error) {
+func poolNames(run Runner) ([]string, error) {
 	pools := make([]string, 0)
-	cmd := run.command(`zpool`, `list`, `-Ho`, `name`)
-	out, err := cmd.StdoutPipe()
+	err := parseOutput(run, func(out io.Reader) error {
+		scanner := bufio.NewScanner(out)
+		for scanner.Scan() {
+			pools = append(pools, scanner.Text())
+		}
+		return scanner.Err()
+	}, `zpool`, `list`, `-Ho`, `name`)
 	if err != nil {
 		return nil, err
-	}
-	stderr, err := cmd.StderrPipe()
-	if err != nil {
-		return nil, err
-	}
-	scanner := bufio.NewScanner(out)
-
-	if err = cmd.Start(); err != nil {
-		return nil, fmt.Errorf("failed to start command '%s': %w", cmd.String(), err)
-	}
-
-	for scanner.Scan() {
-		pools = append(pools, scanner.Text())
-	}
-
-	stde, _ := io.ReadAll(stderr)
-	if err = cmd.Wait(); err != nil {
-		return nil, fmt.Errorf("failed to execute command '%s'; output: '%s' (%w)", cmd.String(), strings.TrimSpace(string(stde)), err)
 	}
 
 	return pools, nil
 }
 
-func newPoolImpl(run runner, name string) poolImpl {
+func newPoolImpl(run Runner, name string) poolImpl {
 	return poolImpl{
 		run:  run,
 		name: name,

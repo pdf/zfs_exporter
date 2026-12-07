@@ -10,9 +10,10 @@
 package mock_zfs
 
 import (
+	io "io"
 	reflect "reflect"
 
-	zfs "github.com/pdf/zfs_exporter/v2/zfs"
+	zfs "github.com/pdf/zfs_exporter/v3/zfs"
 	gomock "go.uber.org/mock/gomock"
 )
 
@@ -52,6 +53,20 @@ func (m *MockClient) Datasets(pool string, kind zfs.DatasetKind) zfs.Datasets {
 func (mr *MockClientMockRecorder) Datasets(pool, kind any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Datasets", reflect.TypeOf((*MockClient)(nil).Datasets), pool, kind)
+}
+
+// HasJSON mocks base method.
+func (m *MockClient) HasJSON() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HasJSON")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// HasJSON indicates an expected call of HasJSON.
+func (mr *MockClientMockRecorder) HasJSON() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HasJSON", reflect.TypeOf((*MockClient)(nil).HasJSON))
 }
 
 // Pool mocks base method.
@@ -337,4 +352,48 @@ func (m *Mockhandler) processLine(pool string, line []string) error {
 func (mr *MockhandlerMockRecorder) processLine(pool, line any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "processLine", reflect.TypeOf((*Mockhandler)(nil).processLine), pool, line)
+}
+
+// MockRunner is a mock of Runner interface.
+type MockRunner struct {
+	ctrl     *gomock.Controller
+	recorder *MockRunnerMockRecorder
+	isgomock struct{}
+}
+
+// MockRunnerMockRecorder is the mock recorder for MockRunner.
+type MockRunnerMockRecorder struct {
+	mock *MockRunner
+}
+
+// NewMockRunner creates a new mock instance.
+func NewMockRunner(ctrl *gomock.Controller) *MockRunner {
+	mock := &MockRunner{ctrl: ctrl}
+	mock.recorder = &MockRunnerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockRunner) EXPECT() *MockRunnerMockRecorder {
+	return m.recorder
+}
+
+// Run mocks base method.
+func (m *MockRunner) Run(name string, args ...string) (io.ReadCloser, error) {
+	m.ctrl.T.Helper()
+	varargs := []any{name}
+	for _, a := range args {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "Run", varargs...)
+	ret0, _ := ret[0].(io.ReadCloser)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Run indicates an expected call of Run.
+func (mr *MockRunnerMockRecorder) Run(name any, args ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{name}, args...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Run", reflect.TypeOf((*MockRunner)(nil).Run), varargs...)
 }

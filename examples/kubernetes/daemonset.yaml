@@ -30,7 +30,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: zfs-exporter
-          image: ghcr.io/pdf/zfs_exporter:v2
+          image: ghcr.io/pdf/zfs_exporter:v3
           ports:
             - name: metrics
               containerPort: 9134

@@ -26,7 +26,7 @@ Installation can also be accomplished using `go install`:
 
 ```bash
 version=latest # or a specific version tag
-go install github.com/pdf/zfs_exporter/v2@$version
+go install github.com/pdf/zfs_exporter/v3@$version
 ```
 
 ## Usage
@@ -98,13 +98,13 @@ It doesn't need the host's PID namespace, and needs a privileged container only 
 Each release publishes `ghcr.io/pdf/zfs_exporter` for `linux/amd64` and `linux/arm64`, tagged `vX.Y.Z`, `vX.Y`, `vX` and `latest`. Its build provenance is attested by GitHub, and can be checked with:
 
 ```console
-gh attestation verify oci://ghcr.io/pdf/zfs_exporter:v2 --owner pdf
+gh attestation verify oci://ghcr.io/pdf/zfs_exporter:v3 --owner pdf
 ```
 
 ### Docker
 
 ```console
-docker run -d --name zfs_exporter --restart unless-stopped --read-only --cap-drop ALL --cap-add SYS_CHROOT --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges -v /:/host:ro,rslave --device /dev/zfs -p 9134:9134 ghcr.io/pdf/zfs_exporter:v2
+docker run -d --name zfs_exporter --restart unless-stopped --read-only --cap-drop ALL --cap-add SYS_CHROOT --cap-add SETUID --cap-add SETGID --security-opt no-new-privileges -v /:/host:ro,rslave --device /dev/zfs -p 9134:9134 ghcr.io/pdf/zfs_exporter:v3
 ```
 
 Or with Compose:
@@ -112,7 +112,7 @@ Or with Compose:
 ```yaml
 services:
   zfs_exporter:
-    image: ghcr.io/pdf/zfs_exporter:v2
+    image: ghcr.io/pdf/zfs_exporter:v3
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
