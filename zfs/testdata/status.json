@@ -1,0 +1,198 @@
+{
+  "output_version": {"command": "zpool status", "vers_major": 0, "vers_minor": 1},
+  "pools": {
+    "tank": {
+      "name": "tank",
+      "state": "ONLINE",
+      "pool_guid": 14387495729952082261,
+      "txg": 3965791,
+      "spa_version": 5000,
+      "zpl_version": 5,
+      "scan_stats": {
+        "function": "RESILVER",
+        "state": "FINISHED",
+        "start_time": 1796510178,
+        "end_time": 1796570622,
+        "to_examine": 50892671647744,
+        "examined": 50892673380352,
+        "skipped": 42577911808,
+        "processed": 8489557254144,
+        "errors": 0,
+        "bytes_per_scan": 0,
+        "pass_start": 1796513376,
+        "scrub_pause": 0,
+        "scrub_spent_paused": 0,
+        "issued_bytes_per_scan": 50850087665664,
+        "issued": 50850087665664
+      },
+      "vdevs": {
+        "tank": {
+          "name": "tank",
+          "vdev_type": "root",
+          "guid": 14387495729952082261,
+          "class": "normal",
+          "state": "ONLINE",
+          "alloc_space": 51382157156352,
+          "total_space": 72726681223168,
+          "def_space": 48685266239488,
+          "read_errors": 0,
+          "write_errors": 0,
+          "checksum_errors": 0,
+          "vdevs": {
+            "raidz2-0": {
+              "name": "raidz2-0",
+              "vdev_type": "raidz",
+              "guid": 4517795602607157989,
+              "class": "normal",
+              "state": "ONLINE",
+              "alloc_space": 51376039477248,
+              "total_space": 71983651880960,
+              "def_space": 47942236897280,
+              "rep_dev_size": 71983651880960,
+              "read_errors": 0,
+              "write_errors": 0,
+              "checksum_errors": 0,
+              "vdevs": {
+                "sda1": {
+                  "name": "sda1",
+                  "vdev_type": "disk",
+                  "guid": 1001,
+                  "path": "/dev/sda1",
+                  "class": "normal",
+                  "state": "ONLINE",
+                  "read_errors": 0,
+                  "write_errors": 0,
+                  "checksum_errors": 0,
+                  "slow_ios": 0
+                },
+                "spare-1": {
+                  "name": "spare-1",
+                  "vdev_type": "spare",
+                  "guid": 1002,
+                  "class": "normal",
+                  "state": "DEGRADED",
+                  "read_errors": 0,
+                  "write_errors": 0,
+                  "checksum_errors": 0,
+                  "vdevs": {
+                    "sdb1": {
+                      "name": "sdb1",
+                      "vdev_type": "disk",
+                      "guid": 1003,
+                      "path": "/dev/sdb1",
+                      "class": "normal",
+                      "state": "FAULTED",
+                      "aux": "ERR_EXCEEDED",
+                      "read_errors": 8,
+                      "write_errors": 0,
+                      "checksum_errors": 3,
+                      "slow_ios": 2
+                    },
+                    "sdz1": {
+                      "name": "sdz1",
+                      "vdev_type": "disk",
+                      "guid": 1004,
+                      "path": "/dev/sdz1",
+                      "class": "spare",
+                      "state": "ONLINE",
+                      "read_errors": 0,
+                      "write_errors": 0,
+                      "checksum_errors": 0,
+                      "slow_ios": 0
+                    }
+                  }
+                },
+                "sdc1": {
+                  "name": "sdc1",
+                  "vdev_type": "disk",
+                  "guid": 1005,
+                  "path": "/dev/sdc1",
+                  "class": "normal",
+                  "state": "ONLINE",
+                  "read_errors": 0,
+                  "write_errors": 0,
+                  "checksum_errors": 0,
+                  "slow_ios": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "special": {
+        "mirror-1": {
+          "name": "mirror-1",
+          "vdev_type": "mirror",
+          "guid": 1006,
+          "class": "special",
+          "state": "ONLINE",
+          "read_errors": 0,
+          "write_errors": 0,
+          "checksum_errors": 0,
+          "vdevs": {
+            "nvme0n1p2": {
+              "name": "nvme0n1p2",
+              "vdev_type": "disk",
+              "guid": 1007,
+              "path": "/dev/nvme0n1p2",
+              "class": "special",
+              "state": "ONLINE",
+              "read_errors": 0,
+              "write_errors": 0,
+              "checksum_errors": 0,
+              "slow_ios": 0
+            }
+          }
+        }
+      },
+      "logs": {
+        "nvme0n1p1": {
+          "name": "nvme0n1p1",
+          "vdev_type": "disk",
+          "guid": 1008,
+          "path": "/dev/nvme0n1p1",
+          "class": "log",
+          "state": "ONLINE",
+          "read_errors": 0,
+          "write_errors": 0,
+          "checksum_errors": 0,
+          "slow_ios": 0
+        }
+      },
+      "l2cache": {
+        "nvme1n1": {
+          "name": "nvme1n1",
+          "vdev_type": "disk",
+          "guid": 1009,
+          "path": "/dev/nvme1n1",
+          "class": "l2cache",
+          "state": "ONLINE",
+          "read_errors": 0,
+          "write_errors": 0,
+          "checksum_errors": 0,
+          "slow_ios": 0
+        }
+      },
+      "spares": {
+        "sdz1": {
+          "name": "sdz1",
+          "vdev_type": "disk",
+          "guid": 1004,
+          "path": "/dev/sdz1",
+          "class": "spare",
+          "state": "INUSE",
+          "aux": "SPARED"
+        },
+        "sdy1": {
+          "name": "sdy1",
+          "vdev_type": "disk",
+          "guid": 1010,
+          "path": "/dev/sdy1",
+          "class": "spare",
+          "state": "AVAIL"
+        }
+      },
+      "error_count": 2
+    }
+  }
+}

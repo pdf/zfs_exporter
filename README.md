@@ -52,6 +52,10 @@ Flags:
       --[no-]collector.pool      Enable the pool collector (default: enabled)
       --properties.pool="allocated,dedupratio,fragmentation,free,freeing,health,leaked,readonly,size"  
                                  Properties to include for the pool collector, comma-separated.
+      --[no-]collector.pool-status  
+                                 Enable the pool-status collector (default: disabled)
+      --properties.pool-status="error_count,scan.state,scan.start_time,scan.end_time,scan.to_examine,scan.examined,scan.issued,scan.processed,scan.errors,vdev.state,vdev.read_errors,vdev.write_errors,vdev.checksum_errors,vdev.slow_ios,spare.state"  
+                                 Properties to include for the pool-status collector, comma-separated.
       --web.telemetry-path="/metrics"  
                                  Path under which to expose metrics.
       --[no-]web.disable-exporter-metrics  
@@ -80,6 +84,11 @@ Collectors that are enabled by default can be negated by prefixing the flag with
 ```
 zfs_exporter --no-collector.dataset-filesystem
 ```
+
+The pool-status collector reads `zpool status -j`, which requires OpenZFS 2.3 or later. It reports the state and read,
+write and checksum error counts of every vdev, the state of each spare, and the progress and result of the most recent
+scrub or resilver, so a failing disk is visible while the pool is still `ONLINE`. Its properties are the fields
+`zpool status -j` reports, prefixed with `scan.`, `vdev.` or `spare.` for those groups.
 
 ## Container
 

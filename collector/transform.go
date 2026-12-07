@@ -19,6 +19,24 @@ const (
 	poolSuspended
 )
 
+type vdevStateCode int
+
+// Vdev states extend the pool health codes with the states only reported for spares.
+const (
+	vdevAvail vdevStateCode = iota + vdevStateCode(poolSuspended) + 1
+	vdevInUse
+)
+
+type scanStateCode int
+
+const (
+	scanNone scanStateCode = iota
+	scanScanning
+	scanFinished
+	scanCanceled
+	scanErrorScrubbing
+)
+
 type keystatusCode int
 
 const (
@@ -53,6 +71,37 @@ func transformHealthCode(status string) (float64, error) {
 		result = poolSuspended
 	default:
 		return -1, fmt.Errorf(`unknown pool heath status: %s`, status)
+	}
+
+	return float64(result), nil
+}
+
+func transformVdevState(state string) (float64, error) {
+	switch zfs.VdevState(state) {
+	case zfs.VdevAvail:
+		return float64(vdevAvail), nil
+	case zfs.VdevInUse:
+		return float64(vdevInUse), nil
+	}
+
+	return transformHealthCode(state)
+}
+
+func transformScanState(state string) (float64, error) {
+	var result scanStateCode
+	switch zfs.ScanState(state) {
+	case zfs.ScanNone:
+		result = scanNone
+	case zfs.ScanScanning:
+		result = scanScanning
+	case zfs.ScanFinished:
+		result = scanFinished
+	case zfs.ScanCanceled:
+		result = scanCanceled
+	case zfs.ScanErrorScrubbing:
+		result = scanErrorScrubbing
+	default:
+		return -1, fmt.Errorf(`unknown scan state: %s`, state)
 	}
 
 	return float64(result), nil
