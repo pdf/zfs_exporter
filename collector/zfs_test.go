@@ -96,6 +96,8 @@ func (s stubCollector) update(ch chan<- metric, _ []string, _ regexpCollection) 
 
 func (stubCollector) describe(chan<- *prometheus.Desc) {}
 
+func (stubCollector) skipped() []string { return nil }
+
 // recorder drains a scrape channel, recording everything written to it, until closed.
 type recorder struct {
 	ch      chan prometheus.Metric

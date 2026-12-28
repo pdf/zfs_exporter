@@ -30,6 +30,18 @@ type poolGetJSON struct {
 func (poolGetJSON) command() string { return `zpool get` }
 func (poolGetJSON) versMajor() int  { return 0 }
 
+// poolStatusJSON is the output of `zpool status -j`.
+type poolStatusJSON struct {
+	headerJSON
+	Pools map[string]struct {
+		Name string `json:"name"`
+		PoolStatus
+	} `json:"pools"`
+}
+
+func (poolStatusJSON) command() string { return `zpool status` }
+func (poolStatusJSON) versMajor() int  { return 0 }
+
 type poolJSONImpl struct {
 	run  Runner
 	name string
@@ -37,6 +49,18 @@ type poolJSONImpl struct {
 
 func (p poolJSONImpl) Name() string {
 	return p.name
+}
+
+func (p poolJSONImpl) Status() (*PoolStatus, error) {
+	var v poolStatusJSON
+	if err := executeJSON(p.run, &v, `zpool`, `status`, `-jp`, p.name); err != nil {
+		return nil, err
+	}
+	pool, ok := v.Pools[p.name]
+	if !ok || len(v.Pools) != 1 || pool.Name != p.name {
+		return nil, ErrInvalidOutput
+	}
+	return &pool.PoolStatus, nil
 }
 
 func (p poolJSONImpl) Properties(props ...string) (*PoolProperties, error) {

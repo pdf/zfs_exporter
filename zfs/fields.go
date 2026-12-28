@@ -9,7 +9,7 @@ import (
 	"sync"
 )
 
-// Struct tags on entity structs (PoolProperties, DatasetProperties):
+// Struct tags on entity structs (PoolProperties, PoolStatus, DatasetProperties):
 //
 //	zfs_prop    The ZFS property name. If absent, a field with zfs_metric
 //	            uses the name from its json tag.
@@ -21,7 +21,7 @@ import (
 //
 // A field with zfs_prop must have zfs_metric. A field with zfs_metric must
 // have zfs_help, zfs_prop or a json tag, and a type whose pointer implements
-// Value.
+// Value. A field that only JSON output provides must wrap that type in JSONOnly.
 
 // ErrUnsupportedProperty is returned for a property that has no field.
 var ErrUnsupportedProperty = errors.New(`unsupported property`)
@@ -36,22 +36,18 @@ const (
 
 // Field describes one tagged field of the properties struct T.
 type Field[T any] struct {
-	Prop   string // the ZFS property name
-	Metric string // zfs_metric
-	Help   string // zfs_help, with the type's legend
-	Kind   MetricKind
-	index  int
+	Prop     string // the ZFS property name
+	Metric   string // zfs_metric
+	Help     string // zfs_help, with the type's legend
+	Kind     MetricKind
+	JSONOnly bool // only available from JSON output
+	index    int
 }
 
 // Value returns the field's value from v.
 func (f Field[T]) Value(v *T) Value {
 	return reflect.ValueOf(v).Elem().Field(f.index).Addr().Interface().(Value)
 }
-
-var (
-	valueType  = reflect.TypeFor[Value]()
-	legendType = reflect.TypeFor[Legend]()
-)
 
 // Fields returns the fields of T that have zfs_metric, and checks that the
 // tags are consistent with the field types.
@@ -75,15 +71,19 @@ func Fields[T any]() ([]Field[T], error) {
 		if f.Prop == `` {
 			return nil, fmt.Errorf("%s.%s: zfs_metric needs a property name, from zfs_prop or json", t.Name(), sf.Name)
 		}
-		if !reflect.PointerTo(sf.Type).Implements(valueType) {
+		value := reflect.New(sf.Type).Interface()
+		if j, ok := value.(jsonOnly); ok {
+			f.JSONOnly = true
+			value = j.unwrap()
+		}
+		if _, ok := value.(Value); !ok {
 			return nil, fmt.Errorf("%s.%s: zfs_metric needs a type whose pointer implements Value", t.Name(), sf.Name)
 		}
 		if f.Help == `` {
 			return nil, fmt.Errorf("%s.%s: zfs_metric needs zfs_help", t.Name(), sf.Name)
 		}
-		if sf.Type.Implements(legendType) {
-			legend := reflect.Zero(sf.Type).Interface().(Legend).Legend()
-			f.Help = fmt.Sprintf("%s [%s].", strings.TrimSuffix(f.Help, `.`), legend)
+		if l, ok := value.(Legend); ok {
+			f.Help = fmt.Sprintf("%s [%s].", strings.TrimSuffix(f.Help, `.`), l.Legend())
 		}
 		switch kind := sf.Tag.Get(`zfs_kind`); kind {
 		case ``, `gauge`:

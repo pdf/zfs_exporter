@@ -73,6 +73,12 @@ func (p poolImpl) Name() string {
 	return p.name
 }
 
+// Status is not supported, since the text output of `zpool status` is meant for
+// people, not for parsing.
+func (p poolImpl) Status() (*PoolStatus, error) {
+	return nil, ErrRequiresJSON
+}
+
 func (p poolImpl) Properties(props ...string) (*PoolProperties, error) {
 	handler := &poolPropertiesHandler{}
 	if err := execute(p.run, p.name, handler, `zpool`, `get`, `-Hpo`, `name,property,value`, strings.Join(props, `,`)); err != nil {

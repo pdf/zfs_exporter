@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -254,7 +255,7 @@ func (c *ZFS) publishCollectorMetrics(ctx context.Context, name string, err erro
 // NewZFS instantiates a ZFS collector with the provided ZFSConfig. It returns
 // an error when an enabled collector selects a property it does not support.
 func NewZFS(config ZFSConfig) (*ZFS, error) {
-	if err := checkCollectors(collectorStates); err != nil {
+	if err := checkCollectors(config.Logger, collectorStates, config.ZFSClient); err != nil {
 		return nil, err
 	}
 	sort.Strings(config.Pools)
@@ -280,14 +281,19 @@ func NewZFS(config ZFSConfig) (*ZFS, error) {
 
 // checkCollectors instantiates each enabled collector once, which checks its
 // --properties.* selection, so an unsupported property stops the exporter at
-// startup instead of failing every scrape.
-func checkCollectors(states map[string]State) error {
-	for _, state := range states {
+// startup instead of failing every scrape. It warns about properties that the
+// client cannot provide, which are skipped.
+func checkCollectors(l *slog.Logger, states map[string]State, c zfs.Client) error {
+	for name, state := range states {
 		if !*state.Enabled {
 			continue
 		}
-		if _, err := state.factory(nil, nil, splitProps(*state.Properties)); err != nil {
+		collector, err := state.factory(l, c, splitProps(*state.Properties))
+		if err != nil {
 			return err
+		}
+		if skipped := collector.skipped(); len(skipped) > 0 {
+			l.Warn("Skipping properties that need JSON output, from OpenZFS 2.3 or later", "collector", name, "properties", strings.Join(skipped, `,`))
 		}
 	}
 	return nil

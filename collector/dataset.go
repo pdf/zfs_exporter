@@ -3,10 +3,8 @@ package collector
 import (
 	"fmt"
 	"log/slog"
-	"sync"
 
 	"github.com/pdf/zfs_exporter/v3/zfs"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 const (
@@ -24,36 +22,19 @@ func init() {
 }
 
 type datasetCollector struct {
-	kind    zfs.DatasetKind
-	client  zfs.Client
-	props   []string
-	metrics metricFields[zfs.DatasetProperties]
-}
-
-func (c *datasetCollector) describe(ch chan<- *prometheus.Desc) {
-	c.metrics.describe(ch)
+	selection[zfs.DatasetProperties]
+	kind   zfs.DatasetKind
+	client zfs.Client
 }
 
 func (c *datasetCollector) update(ch chan<- metric, pools []string, excludes regexpCollection) error {
-	var wg sync.WaitGroup
-	errChan := make(chan error, len(pools))
-	for _, pool := range pools {
-		wg.Add(1)
-		go func(pool string) {
-			if err := c.updatePoolMetrics(ch, pool, excludes); err != nil {
-				errChan <- err
-			}
-			wg.Done()
-		}(pool)
-	}
-	wg.Wait()
-
-	select {
-	case err := <-errChan:
-		return err
-	default:
+	if len(c.props) == 0 {
 		return nil
 	}
+
+	return forEachPool(pools, func(pool string) error {
+		return c.updatePoolMetrics(ch, pool, excludes)
+	})
 }
 
 func (c *datasetCollector) updatePoolMetrics(ch chan<- metric, pool string, excludes regexpCollection) error {
@@ -79,12 +60,12 @@ func newDatasetCollector(kind zfs.DatasetKind, _ *slog.Logger, c zfs.Client, pro
 	default:
 		return nil, fmt.Errorf("unknown dataset type: %s", kind)
 	}
-	metrics, err := datasetMetrics.selected(`dataset-`+string(kind), props)
+	selection, err := datasetMetrics.selected(`dataset-`+string(kind), c, props)
 	if err != nil {
 		return nil, err
 	}
 
-	return &datasetCollector{kind: kind, client: c, props: props, metrics: metrics}, nil
+	return &datasetCollector{selection: selection, kind: kind, client: c}, nil
 }
 
 func newFilesystemCollector(l *slog.Logger, c zfs.Client, props []string) (Collector, error) {
