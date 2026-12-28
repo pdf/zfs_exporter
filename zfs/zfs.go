@@ -26,12 +26,15 @@ type Client interface {
 	HasJSON() bool
 }
 
-// Pool allows querying pool properties
+// Pool allows querying pool properties and status
 type Pool interface {
 	Name() string
 	// Properties returns the requested properties. Each must be supported:
 	// a property without a field in PoolProperties is an error.
 	Properties(props ...string) (*PoolProperties, error)
+	// Status returns the pool's status. It returns ErrRequiresJSON if the
+	// client does not have JSON output.
+	Status() (*PoolStatus, error)
 }
 
 // Datasets allows querying properties for datasets in a pool

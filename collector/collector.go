@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/alecthomas/kingpin/v2"
 	"github.com/pdf/zfs_exporter/v3/zfs"
@@ -55,6 +56,8 @@ type State struct {
 type Collector interface {
 	update(ch chan<- metric, pools []string, excludes regexpCollection) error
 	describe(ch chan<- *prometheus.Desc)
+	// skipped returns the selected properties that the client cannot provide.
+	skipped() []string
 }
 
 type metric struct {
@@ -104,22 +107,43 @@ func (m metricFields[T]) props() []string {
 	return names
 }
 
-// selected returns the metrics for props, or an error naming the collector's
-// flag for the first property that is not supported.
-func (m metricFields[T]) selected(collector string, props []string) (metricFields[T], error) {
-	supported := m.props()
+// selection is the properties selected for a collector that its client can
+// provide, and their metrics. Collectors embed it.
+type selection[T any] struct {
+	props   []string
+	metrics metricFields[T]
+	skip    []string
+}
+
+func (s selection[T]) describe(ch chan<- *prometheus.Desc) {
+	s.metrics.describe(ch)
+}
+
+func (s selection[T]) skipped() []string {
+	return s.skip
+}
+
+// selected returns the selection for props, skipping those that need JSON
+// output if c does not have it. It returns an error naming the collector's flag
+// for the first property that is not supported.
+func (m metricFields[T]) selected(collector string, c zfs.Client, props []string) (selection[T], error) {
+	var s selection[T]
 	for _, p := range props {
-		if !slices.Contains(supported, p) {
-			return nil, fmt.Errorf("--properties.%s: unsupported property %q, supported: %s", collector, p, strings.Join(supported, `,`))
+		i := slices.IndexFunc(m, func(f metricField[T]) bool { return f.field.Prop == p })
+		if i < 0 {
+			return s, fmt.Errorf("--properties.%s: unsupported property %q, supported: %s", collector, p, strings.Join(m.props(), `,`))
 		}
-	}
-	var out metricFields[T]
-	for _, f := range m {
-		if slices.Contains(props, f.field.Prop) {
-			out = append(out, f)
+		if slices.Contains(s.props, p) || slices.Contains(s.skip, p) {
+			continue
 		}
+		if m[i].field.JSONOnly && !c.HasJSON() {
+			s.skip = append(s.skip, p)
+			continue
+		}
+		s.props = append(s.props, p)
+		s.metrics = append(s.metrics, m[i])
 	}
-	return out, nil
+	return s, nil
 }
 
 func (m metricFields[T]) describe(ch chan<- *prometheus.Desc) {
@@ -179,4 +203,28 @@ func splitProps(props string) []string {
 		}
 	}
 	return out
+}
+
+// forEachPool calls f for all pools concurrently, and returns the first error
+// after they have all returned.
+func forEachPool(pools []string, f func(pool string) error) error {
+	var wg sync.WaitGroup
+	errChan := make(chan error, len(pools))
+	for _, pool := range pools {
+		wg.Add(1)
+		go func(pool string) {
+			if err := f(pool); err != nil {
+				errChan <- err
+			}
+			wg.Done()
+		}(pool)
+	}
+	wg.Wait()
+
+	select {
+	case err := <-errChan:
+		return err
+	default:
+		return nil
+	}
 }

@@ -242,6 +242,7 @@ zfs_pool_deduplication_ratio{pool="testpool"} 0.4
 func TestUnsupportedProperties(t *testing.T) {
 	for name, factory := range map[string]factoryFunc{
 		`pool`:               newPoolCollector,
+		`pool-status`:        newPoolStatusCollector,
 		`dataset-filesystem`: newFilesystemCollector,
 		`dataset-snapshot`:   newSnapshotCollector,
 		`dataset-volume`:     newVolumeCollector,
@@ -271,28 +272,31 @@ func TestCheckCollectors(t *testing.T) {
 			factory:    newVolumeCollector,
 		},
 	}
-	err := checkCollectors(states)
+	err := checkCollectors(logger, states, nil)
 	if err == nil || !strings.Contains(err.Error(), `--properties.pool: unsupported property "compression"`) {
 		t.Errorf("checkCollectors() = %v, want the pool collector's unsupported property", err)
 	}
 
 	*states[`pool`].Properties = `health,size`
-	if err = checkCollectors(states); err != nil {
+	if err = checkCollectors(logger, states, nil); err != nil {
 		t.Errorf("checkCollectors() = %v, want none: disabled collectors are not checked", err)
 	}
 }
 
 func TestDefaultProperties(t *testing.T) {
+	client := mock_zfs.NewMockClient(gomock.NewController(t))
+	client.EXPECT().HasJSON().Return(true).AnyTimes()
 	for name, state := range map[string]struct {
 		factory factoryFunc
 		props   string
 	}{
 		`pool`:               {newPoolCollector, defaultPoolProps},
+		`pool-status`:        {newPoolStatusCollector, defaultPoolStatusProps},
 		`dataset-filesystem`: {newFilesystemCollector, defaultFilesystemProps},
 		`dataset-snapshot`:   {newSnapshotCollector, defaultSnapshotProps},
 		`dataset-volume`:     {newVolumeCollector, defaultVolumeProps},
 	} {
-		if _, err := state.factory(logger, nil, splitProps(state.props)); err != nil {
+		if _, err := state.factory(logger, client, splitProps(state.props)); err != nil {
 			t.Errorf("%s defaults: %v", name, err)
 		}
 	}

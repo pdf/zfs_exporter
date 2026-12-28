@@ -388,3 +388,38 @@ func TestInvalidValue(t *testing.T) {
 			}
 		})
 }
+
+const poolStatusJSON = `{"output_version":{"command":"zpool status","vers_major":0,"vers_minor":1},"pools":{"tank":{"name":"tank","state":"ONLINE","pool_guid":"1","txg":"2","spa_version":"5000","zpl_version":"5","vdevs":{},"error_count":"3"}}}`
+
+func TestPoolStatus(t *testing.T) {
+	r := mock_zfs.NewMockRunner(gomock.NewController(t))
+	c := jsonClient(t, r)
+	r.EXPECT().Run(`zpool`, `status`, `-jp`, `tank`).Return(stdout(poolStatusJSON), nil)
+
+	got, err := c.Pool(`tank`).Status()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := &zfs.PoolStatus{ErrorCount: zfs.JSONOnly[zfs.Uint64]{Value: zfs.Uint64{Value: 3, Set: true}}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Status() = %+v, want %+v", got, want)
+	}
+}
+
+func TestPoolStatusOtherPool(t *testing.T) {
+	r := mock_zfs.NewMockRunner(gomock.NewController(t))
+	c := jsonClient(t, r)
+	r.EXPECT().Run(`zpool`, `status`, `-jp`, `tank`).Return(stdout(strings.ReplaceAll(poolStatusJSON, `"tank"`, `"backup"`)), nil)
+
+	if _, err := c.Pool(`tank`).Status(); !errors.Is(err, zfs.ErrInvalidOutput) {
+		t.Errorf("Status() error = %v, want ErrInvalidOutput", err)
+	}
+}
+
+func TestPoolStatusText(t *testing.T) {
+	c := textClient(t, mock_zfs.NewMockRunner(gomock.NewController(t)))
+
+	if _, err := c.Pool(`tank`).Status(); !errors.Is(err, zfs.ErrRequiresJSON) {
+		t.Errorf("Status() error = %v, want ErrRequiresJSON", err)
+	}
+}

@@ -52,6 +52,10 @@ Flags:
       --[no-]collector.pool      Enable the pool collector (default: enabled)
       --properties.pool="allocated,dedupratio,fragmentation,free,freeing,health,leaked,readonly,size"  
                                  Properties to include for the pool collector, comma-separated.
+      --[no-]collector.pool-status  
+                                 Enable the pool-status collector (default: enabled)
+      --properties.pool-status="error_count"  
+                                 Properties to include for the pool-status collector, comma-separated.
       --web.telemetry-path="/metrics"  
                                  Path under which to expose metrics.
       --[no-]web.disable-exporter-metrics  
@@ -80,6 +84,8 @@ Collectors that are enabled by default can be negated by prefixing the flag with
 ```
 zfs_exporter --no-collector.dataset-filesystem
 ```
+
+The `--properties.*` flags take the names of ZFS properties, as listed in `man zpoolprops` and `man zfsprops`. The exception is `--properties.pool-status`, which takes the names of fields in the output of `zpool status -j`. The `pool-status` collector needs OpenZFS 2.3 or later, and is skipped with a warning on older versions.
 
 ## Container
 

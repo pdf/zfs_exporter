@@ -155,6 +155,21 @@ func (mr *MockPoolMockRecorder) Properties(props ...any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockPool)(nil).Properties), props...)
 }
 
+// Status mocks base method.
+func (m *MockPool) Status() (*zfs.PoolStatus, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Status")
+	ret0, _ := ret[0].(*zfs.PoolStatus)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Status indicates an expected call of Status.
+func (mr *MockPoolMockRecorder) Status() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Status", reflect.TypeOf((*MockPool)(nil).Status))
+}
+
 // MockDatasets is a mock of Datasets interface.
 type MockDatasets struct {
 	ctrl     *gomock.Controller

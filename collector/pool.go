@@ -2,10 +2,8 @@ package collector
 
 import (
 	"log/slog"
-	"sync"
 
 	"github.com/pdf/zfs_exporter/v3/zfs"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 const (
@@ -19,35 +17,18 @@ func init() {
 }
 
 type poolCollector struct {
-	client  zfs.Client
-	props   []string
-	metrics metricFields[zfs.PoolProperties]
-}
-
-func (c *poolCollector) describe(ch chan<- *prometheus.Desc) {
-	c.metrics.describe(ch)
+	selection[zfs.PoolProperties]
+	client zfs.Client
 }
 
 func (c *poolCollector) update(ch chan<- metric, pools []string, excludes regexpCollection) error {
-	var wg sync.WaitGroup
-	errChan := make(chan error, len(pools))
-	for _, pool := range pools {
-		wg.Add(1)
-		go func(pool string) {
-			if err := c.updatePoolMetrics(ch, pool); err != nil {
-				errChan <- err
-			}
-			wg.Done()
-		}(pool)
-	}
-	wg.Wait()
-
-	select {
-	case err := <-errChan:
-		return err
-	default:
+	if len(c.props) == 0 {
 		return nil
 	}
+
+	return forEachPool(pools, func(pool string) error {
+		return c.updatePoolMetrics(ch, pool)
+	})
 }
 
 func (c *poolCollector) updatePoolMetrics(ch chan<- metric, pool string) error {
@@ -62,9 +43,9 @@ func (c *poolCollector) updatePoolMetrics(ch chan<- metric, pool string) error {
 }
 
 func newPoolCollector(_ *slog.Logger, c zfs.Client, props []string) (Collector, error) {
-	metrics, err := poolMetrics.selected(`pool`, props)
+	selection, err := poolMetrics.selected(`pool`, c, props)
 	if err != nil {
 		return nil, err
 	}
-	return &poolCollector{client: c, props: props, metrics: metrics}, nil
+	return &poolCollector{selection: selection, client: c}, nil
 }

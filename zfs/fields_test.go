@@ -2,6 +2,7 @@ package zfs
 
 import (
 	"encoding/json"
+	"errors"
 	"testing"
 )
 
@@ -9,6 +10,9 @@ import (
 // fails here, not at startup.
 func TestFields(t *testing.T) {
 	if _, err := Fields[PoolProperties](); err != nil {
+		t.Error(err)
+	}
+	if _, err := Fields[PoolStatus](); err != nil {
 		t.Error(err)
 	}
 	if _, err := Fields[DatasetProperties](); err != nil {
@@ -38,6 +42,12 @@ func TestFieldsRejectsBadTags(t *testing.T) {
 		"zfs_prop without zfs_metric": func() error {
 			_, err := Fields[struct {
 				Used Uint64 `zfs_prop:"used"`
+			}]()
+			return err
+		},
+		"JSONOnly metric on a type without Float64": func() error {
+			_, err := Fields[struct {
+				Name JSONOnly[string] `json:"name" zfs_metric:"name" zfs_help:"A plain string."`
 			}]()
 			return err
 		},
@@ -102,5 +112,30 @@ func TestUnset(t *testing.T) {
 	}
 	if _, ok := d.SnapshotLimit.Float64(); ok {
 		t.Error("json: snapshot_limit \"none\" is reported")
+	}
+}
+
+// TestFieldsJSONOnly checks that a JSONOnly field is marked, and keeps the legend of
+// the type it wraps.
+func TestFieldsJSONOnly(t *testing.T) {
+	fields, err := Fields[struct {
+		State JSONOnly[PoolHealth] `json:"state" zfs_metric:"state" zfs_help:"State."`
+		Size  Uint64               `json:"size" zfs_metric:"size_bytes" zfs_help:"Size."`
+	}]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fields[0].JSONOnly || fields[1].JSONOnly {
+		t.Errorf("JSONOnly = %v, %v, want true, false", fields[0].JSONOnly, fields[1].JSONOnly)
+	}
+	if want := "State [" + PoolOnline.Legend() + "]."; fields[0].Help != want {
+		t.Errorf("Help = %q, want %q", fields[0].Help, want)
+	}
+}
+
+func TestJSONOnlyRejectsText(t *testing.T) {
+	var s PoolStatus
+	if err := setProperty(&s, "error_count", "3"); !errors.Is(err, ErrRequiresJSON) {
+		t.Errorf("setProperty() = %v, want ErrRequiresJSON", err)
 	}
 }
