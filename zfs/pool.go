@@ -7,47 +7,46 @@ import (
 	"strings"
 )
 
-// PoolStatus enum contains status text. It is also the type of the health
-// property: it parses the value and reports it as a code.
-type PoolStatus string
+// PoolHealth is a pool's health, reported as a code.
+type PoolHealth string
 
 const (
 	// PoolOnline enum entry
-	PoolOnline PoolStatus = `ONLINE`
+	PoolOnline PoolHealth = `ONLINE`
 	// PoolDegraded enum entry
-	PoolDegraded PoolStatus = `DEGRADED`
+	PoolDegraded PoolHealth = `DEGRADED`
 	// PoolFaulted enum entry
-	PoolFaulted PoolStatus = `FAULTED`
+	PoolFaulted PoolHealth = `FAULTED`
 	// PoolOffline enum entry
-	PoolOffline PoolStatus = `OFFLINE`
+	PoolOffline PoolHealth = `OFFLINE`
 	// PoolUnavail enum entry
-	PoolUnavail PoolStatus = `UNAVAIL`
+	PoolUnavail PoolHealth = `UNAVAIL`
 	// PoolRemoved enum entry
-	PoolRemoved PoolStatus = `REMOVED`
+	PoolRemoved PoolHealth = `REMOVED`
 	// PoolSuspended enum entry
-	PoolSuspended PoolStatus = `SUSPENDED`
+	PoolSuspended PoolHealth = `SUSPENDED`
 )
 
-// poolStatuses are the statuses in code order.
-var poolStatuses = []PoolStatus{
+// poolHealths are the PoolHealth values in code order.
+var poolHealths = []PoolHealth{
 	PoolOnline, PoolDegraded, PoolFaulted, PoolOffline, PoolUnavail, PoolRemoved, PoolSuspended,
 }
 
-func (s *PoolStatus) UnmarshalJSON(b []byte) error { return unmarshalValue(b, s) }
+func (s *PoolHealth) UnmarshalJSON(b []byte) error { return unmarshalValue(b, s) }
 
-func (s *PoolStatus) UnmarshalText(b []byte) error {
-	if _, ok := enum(poolStatuses, PoolStatus(b)); !ok {
+func (s *PoolHealth) UnmarshalText(b []byte) error {
+	if _, ok := enum(poolHealths, PoolHealth(b)); !ok {
 		return fmt.Errorf("unknown pool health status: %s", b)
 	}
-	*s = PoolStatus(b)
+	*s = PoolHealth(b)
 	return nil
 }
 
 // Float64 returns the status code; ok is false when the property was not
 // requested.
-func (s PoolStatus) Float64() (float64, bool) { return enum(poolStatuses, s) }
+func (s PoolHealth) Float64() (float64, bool) { return enum(poolHealths, s) }
 
-func (PoolStatus) Legend() string { return legend(poolStatuses) }
+func (PoolHealth) Legend() string { return legend(poolHealths) }
 
 // PoolProperties holds a pool's properties from `zpool get`. Only the
 // requested properties are set.
@@ -59,7 +58,7 @@ type PoolProperties struct {
 	Fragmentation Percent    `json:"fragmentation" zfs_metric:"fragmentation_ratio" zfs_help:"The fragmentation ratio of the pool."`
 	Free          Uint64     `json:"free" zfs_metric:"free_bytes" zfs_help:"The amount of free space in bytes available in the pool."`
 	Freeing       Uint64     `json:"freeing" zfs_metric:"freeing_bytes" zfs_help:"The amount of space in bytes remaining to be freed following the destruction of a file system or snapshot."`
-	Health        PoolStatus `json:"health" zfs_metric:"health" zfs_help:"Health status code for the pool."`
+	Health        PoolHealth `json:"health" zfs_metric:"health" zfs_help:"Health status code for the pool."`
 	Leaked        Uint64     `json:"leaked" zfs_metric:"leaked_bytes" zfs_help:"Number of leaked bytes in the pool."`
 	ReadOnly      Bool       `json:"readonly" zfs_metric:"readonly" zfs_help:"Read-only status of the pool [0: read-write, 1: read-only]."`
 	Size          Uint64     `json:"size" zfs_metric:"size_bytes" zfs_help:"Total size in bytes of the storage pool."`
