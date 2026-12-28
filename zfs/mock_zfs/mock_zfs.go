@@ -137,14 +137,14 @@ func (mr *MockPoolMockRecorder) Name() *gomock.Call {
 }
 
 // Properties mocks base method.
-func (m *MockPool) Properties(props ...string) (zfs.PoolProperties, error) {
+func (m *MockPool) Properties(props ...string) (*zfs.PoolProperties, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{}
 	for _, a := range props {
 		varargs = append(varargs, a)
 	}
 	ret := m.ctrl.Call(m, "Properties", varargs...)
-	ret0, _ := ret[0].(zfs.PoolProperties)
+	ret0, _ := ret[0].(*zfs.PoolProperties)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -153,44 +153,6 @@ func (m *MockPool) Properties(props ...string) (zfs.PoolProperties, error) {
 func (mr *MockPoolMockRecorder) Properties(props ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockPool)(nil).Properties), props...)
-}
-
-// MockPoolProperties is a mock of PoolProperties interface.
-type MockPoolProperties struct {
-	ctrl     *gomock.Controller
-	recorder *MockPoolPropertiesMockRecorder
-	isgomock struct{}
-}
-
-// MockPoolPropertiesMockRecorder is the mock recorder for MockPoolProperties.
-type MockPoolPropertiesMockRecorder struct {
-	mock *MockPoolProperties
-}
-
-// NewMockPoolProperties creates a new mock instance.
-func NewMockPoolProperties(ctrl *gomock.Controller) *MockPoolProperties {
-	mock := &MockPoolProperties{ctrl: ctrl}
-	mock.recorder = &MockPoolPropertiesMockRecorder{mock}
-	return mock
-}
-
-// EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockPoolProperties) EXPECT() *MockPoolPropertiesMockRecorder {
-	return m.recorder
-}
-
-// Properties mocks base method.
-func (m *MockPoolProperties) Properties() map[string]string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Properties")
-	ret0, _ := ret[0].(map[string]string)
-	return ret0
-}
-
-// Properties indicates an expected call of Properties.
-func (mr *MockPoolPropertiesMockRecorder) Properties() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockPoolProperties)(nil).Properties))
 }
 
 // MockDatasets is a mock of Datasets interface.
@@ -246,14 +208,14 @@ func (mr *MockDatasetsMockRecorder) Pool() *gomock.Call {
 }
 
 // Properties mocks base method.
-func (m *MockDatasets) Properties(props ...string) ([]zfs.DatasetProperties, error) {
+func (m *MockDatasets) Properties(props ...string) ([]*zfs.DatasetProperties, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{}
 	for _, a := range props {
 		varargs = append(varargs, a)
 	}
 	ret := m.ctrl.Call(m, "Properties", varargs...)
-	ret0, _ := ret[0].([]zfs.DatasetProperties)
+	ret0, _ := ret[0].([]*zfs.DatasetProperties)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -262,58 +224,6 @@ func (m *MockDatasets) Properties(props ...string) ([]zfs.DatasetProperties, err
 func (mr *MockDatasetsMockRecorder) Properties(props ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockDatasets)(nil).Properties), props...)
-}
-
-// MockDatasetProperties is a mock of DatasetProperties interface.
-type MockDatasetProperties struct {
-	ctrl     *gomock.Controller
-	recorder *MockDatasetPropertiesMockRecorder
-	isgomock struct{}
-}
-
-// MockDatasetPropertiesMockRecorder is the mock recorder for MockDatasetProperties.
-type MockDatasetPropertiesMockRecorder struct {
-	mock *MockDatasetProperties
-}
-
-// NewMockDatasetProperties creates a new mock instance.
-func NewMockDatasetProperties(ctrl *gomock.Controller) *MockDatasetProperties {
-	mock := &MockDatasetProperties{ctrl: ctrl}
-	mock.recorder = &MockDatasetPropertiesMockRecorder{mock}
-	return mock
-}
-
-// EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockDatasetProperties) EXPECT() *MockDatasetPropertiesMockRecorder {
-	return m.recorder
-}
-
-// DatasetName mocks base method.
-func (m *MockDatasetProperties) DatasetName() string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DatasetName")
-	ret0, _ := ret[0].(string)
-	return ret0
-}
-
-// DatasetName indicates an expected call of DatasetName.
-func (mr *MockDatasetPropertiesMockRecorder) DatasetName() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DatasetName", reflect.TypeOf((*MockDatasetProperties)(nil).DatasetName))
-}
-
-// Properties mocks base method.
-func (m *MockDatasetProperties) Properties() map[string]string {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Properties")
-	ret0, _ := ret[0].(map[string]string)
-	return ret0
-}
-
-// Properties indicates an expected call of Properties.
-func (mr *MockDatasetPropertiesMockRecorder) Properties() *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Properties", reflect.TypeOf((*MockDatasetProperties)(nil).Properties))
 }
 
 // Mockhandler is a mock of handler interface.

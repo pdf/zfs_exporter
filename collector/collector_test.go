@@ -3,8 +3,10 @@ package collector
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
+	"testing"
 	"time"
 
 	"github.com/pdf/zfs_exporter/v3/zfs"
@@ -43,4 +45,19 @@ func stringPointer(s string) *string {
 
 func boolPointer(b bool) *bool {
 	return &b
+}
+
+// decodeProperties fills an entity struct from property values, as `zpool
+// get -jp` or `zfs get -jp` would.
+func decodeProperties[T any](t *testing.T, values map[string]string) *T {
+	t.Helper()
+	b, err := json.Marshal(values)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v T
+	if err = json.Unmarshal(b, &v); err != nil {
+		t.Fatal(err)
+	}
+	return &v
 }

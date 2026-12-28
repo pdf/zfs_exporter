@@ -29,25 +29,19 @@ type Client interface {
 // Pool allows querying pool properties
 type Pool interface {
 	Name() string
-	Properties(props ...string) (PoolProperties, error)
-}
-
-// PoolProperties provides access to the properties for a pool
-type PoolProperties interface {
-	Properties() map[string]string
+	// Properties returns the requested properties. Each must be supported:
+	// a property without a field in PoolProperties is an error.
+	Properties(props ...string) (*PoolProperties, error)
 }
 
 // Datasets allows querying properties for datasets in a pool
 type Datasets interface {
 	Pool() string
 	Kind() DatasetKind
-	Properties(props ...string) ([]DatasetProperties, error)
-}
-
-// DatasetProperties provides access to the properties for a dataset
-type DatasetProperties interface {
-	DatasetName() string
-	Properties() map[string]string
+	// Properties returns the requested properties of each dataset. Each must
+	// be supported: a property without a field in DatasetProperties is an
+	// error.
+	Properties(props ...string) ([]*DatasetProperties, error)
 }
 
 type handler interface {
@@ -56,7 +50,7 @@ type handler interface {
 
 // Runner executes ZFS CLI commands for a Client
 type Runner interface {
-	// Run starts the named command (zpool or zfs) and returns its stdout.
+	// Run starts the named command and returns its stdout.
 	// Close waits for the command to exit, and returns an error that
 	// includes its stderr if it failed.
 	Run(name string, args ...string) (io.ReadCloser, error)
@@ -121,8 +115,8 @@ func parseOutput(run Runner, parse func(io.Reader) error, cmd string, args ...st
 }
 
 // NewClient instantiates a ZFS Client that runs commands with run. It uses
-// JSON output when both zpool and zfs support it, and the tab-separated text
-// output otherwise.
+// JSON output when the CLI supports it, and the tab-separated text output
+// otherwise.
 func NewClient(run Runner) Client {
 	if probeJSON(run) == nil {
 		return clientJSONImpl{run: run}
