@@ -1,9 +1,9 @@
 package collector
 
 import (
-	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -21,10 +21,6 @@ const (
 
 	subsystemDataset = `dataset`
 	subsystemPool    = `pool`
-
-	propertyUnsupportedDesc = `!!! This property is unsupported, results are likely to be undesirable, please file an issue at https://github.com/pdf/zfs_exporter/issues to have this property supported !!!`
-	propertyUnsupportedMsg  = `Unsupported dataset property, results are likely to be undesirable`
-	helpIssue               = `Please file an issue at https://github.com/pdf/zfs_exporter/issues`
 )
 
 var (
@@ -43,13 +39,9 @@ var (
 		[]string{`collector`},
 		nil,
 	)
-
-	errUnsupportedProperty = errors.New(`unsupported property`)
 )
 
 type factoryFunc func(l *slog.Logger, c zfs.Client, properties []string) (Collector, error)
-
-type transformFunc func(string) (float64, error)
 
 // State holds metadata for managing collector status
 type State struct {
@@ -70,51 +62,85 @@ type metric struct {
 	prometheus prometheus.Metric
 }
 
-type property struct {
-	name      string
-	desc      *prometheus.Desc
-	transform transformFunc
-	kind      prometheus.ValueType
+// metricField is one reported field of an entity struct, with its
+// descriptor.
+type metricField[T any] struct {
+	field zfs.Field[T]
+	name  string
+	desc  *prometheus.Desc
+	kind  prometheus.ValueType
 }
 
-func (p property) push(ch chan<- metric, value string, labelValues ...string) error {
-	v, err := p.transform(value)
+// metricFields are the reported fields of an entity struct (such as
+// zfs.PoolProperties), built from its struct tags: the zfs_prop or json name
+// selects a field, zfs_metric names its metric, and zfs_help describes it.
+type metricFields[T any] []metricField[T]
+
+// newMetricFields builds the metrics for T. A tag mistake panics at startup;
+// the zfs package's tests check every entity struct's tags first.
+func newMetricFields[T any](subsystem string, labels ...string) metricFields[T] {
+	fields, err := zfs.Fields[T]()
 	if err != nil {
-		return err
+		panic(err)
 	}
-	ch <- metric{
-		name: expandMetricName(p.name, labelValues...),
-		prometheus: prometheus.MustNewConstMetric(
-			p.desc,
-			p.kind,
-			v,
-			labelValues...,
-		),
+	var m metricFields[T]
+	for _, f := range fields {
+		kind := prometheus.GaugeValue
+		if f.Kind == zfs.Counter {
+			kind = prometheus.CounterValue
+		}
+		name := prometheus.BuildFQName(namespace, subsystem, f.Metric)
+		m = append(m, metricField[T]{field: f, name: name, desc: prometheus.NewDesc(name, f.Help, labels, nil), kind: kind})
 	}
-
-	return nil
+	return m
 }
 
-type propertyStore struct {
-	defaultSubsystem string
-	defaultLabels    []string
-	store            map[string]property
+// props lists the properties that can be selected, in field order.
+func (m metricFields[T]) props() []string {
+	names := make([]string, len(m))
+	for i, f := range m {
+		names[i] = f.field.Prop
+	}
+	return names
 }
 
-func (p *propertyStore) find(name string) (property, error) {
-	prop, ok := p.store[name]
-	if !ok {
-		prop = newProperty(
-			p.defaultSubsystem,
-			name,
-			propertyUnsupportedDesc,
-			transformNumeric,
-			prometheus.GaugeValue,
-			p.defaultLabels...,
-		)
-		return prop, errUnsupportedProperty
+// selected returns the metrics for props, or an error naming the collector's
+// flag for the first property that is not supported.
+func (m metricFields[T]) selected(collector string, props []string) (metricFields[T], error) {
+	supported := m.props()
+	for _, p := range props {
+		if !slices.Contains(supported, p) {
+			return nil, fmt.Errorf("--properties.%s: unsupported property %q, supported: %s", collector, p, strings.Join(supported, `,`))
+		}
 	}
-	return prop, nil
+	var out metricFields[T]
+	for _, f := range m {
+		if slices.Contains(props, f.field.Prop) {
+			out = append(out, f)
+		}
+	}
+	return out, nil
+}
+
+func (m metricFields[T]) describe(ch chan<- *prometheus.Desc) {
+	for _, f := range m {
+		ch <- f.desc
+	}
+}
+
+// send reports each metric whose value is set in v. Values that ZFS reports
+// as unset ("-" or "none") are not reported.
+func (m metricFields[T]) send(ch chan<- metric, v *T, labelValues ...string) {
+	for _, f := range m {
+		x, ok := f.field.Value(v).Float64()
+		if !ok {
+			continue
+		}
+		ch <- metric{
+			name:       expandMetricName(f.name, labelValues...),
+			prometheus: prometheus.MustNewConstMetric(f.desc, f.kind, x, labelValues...),
+		}
+	}
 }
 
 func registerCollector(collector string, isDefaultEnabled bool, defaultProps string, factory factoryFunc) {
@@ -144,12 +170,13 @@ func expandMetricName(prefix string, context ...string) string {
 	return strings.Join(append(context, prefix), `-`)
 }
 
-func newProperty(subsystem, metricName, helpText string, transform transformFunc, kind prometheus.ValueType, labels ...string) property {
-	name := prometheus.BuildFQName(namespace, subsystem, metricName)
-	return property{
-		name:      name,
-		desc:      prometheus.NewDesc(name, helpText, labels, nil),
-		transform: transform,
-		kind:      kind,
+// splitProps splits a --properties.* value, ignoring empty names.
+func splitProps(props string) []string {
+	var out []string
+	for _, p := range strings.Split(props, `,`) {
+		if p = strings.TrimSpace(p); p != `` {
+			out = append(out, p)
+		}
 	}
+	return out
 }

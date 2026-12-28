@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"regexp"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -60,7 +59,7 @@ func (c *ZFS) Describe(ch chan<- *prometheus.Desc) {
 			continue
 		}
 
-		collector, err := state.factory(c.logger, c.client, strings.Split(*state.Properties, `,`))
+		collector, err := state.factory(c.logger, c.client, splitProps(*state.Properties))
 		if err != nil {
 			continue
 		}
@@ -155,7 +154,7 @@ func (c *ZFS) run(ctx context.Context, ch chan<- metric) {
 			continue
 		}
 
-		collector, err := state.factory(c.logger, c.client, strings.Split(*state.Properties, `,`))
+		collector, err := state.factory(c.logger, c.client, splitProps(*state.Properties))
 		if err != nil {
 			c.logger.Error("Error instantiating collector", "collector", name, "err", err)
 			continue
@@ -252,8 +251,12 @@ func (c *ZFS) publishCollectorMetrics(ctx context.Context, name string, err erro
 	}
 }
 
-// NewZFS instantiates a ZFS collector with the provided ZFSConfig
+// NewZFS instantiates a ZFS collector with the provided ZFSConfig. It returns
+// an error when an enabled collector selects a property it does not support.
 func NewZFS(config ZFSConfig) (*ZFS, error) {
+	if err := checkCollectors(collectorStates); err != nil {
+		return nil, err
+	}
 	sort.Strings(config.Pools)
 	sort.Strings(config.Excludes)
 	excludes := make(regexpCollection, len(config.Excludes))
@@ -273,4 +276,19 @@ func NewZFS(config ZFSConfig) (*ZFS, error) {
 		ready:          ready,
 		logger:         config.Logger,
 	}, nil
+}
+
+// checkCollectors instantiates each enabled collector once, which checks its
+// --properties.* selection, so an unsupported property stops the exporter at
+// startup instead of failing every scrape.
+func checkCollectors(states map[string]State) error {
+	for _, state := range states {
+		if !*state.Enabled {
+			continue
+		}
+		if _, err := state.factory(nil, nil, splitProps(*state.Properties)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

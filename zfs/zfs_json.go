@@ -53,26 +53,6 @@ type outputJSON interface {
 	versMajor() int
 }
 
-// propertyJSON is a single property. Without --json-int every value is a
-// string, formatted exactly as the tab-separated `-p` output formats it.
-type propertyJSON struct {
-	Value string `json:"value"`
-}
-
-// entityJSON is a pool or dataset with its requested properties.
-type entityJSON struct {
-	Name       string                  `json:"name"`
-	Properties map[string]propertyJSON `json:"properties"`
-}
-
-func (e entityJSON) values() map[string]string {
-	props := make(map[string]string, len(e.Properties))
-	for k, v := range e.Properties {
-		props[k] = v.Value
-	}
-	return props
-}
-
 // versionJSON is the layout shared by `zpool version -j` and `zfs version -j`.
 type versionJSON struct {
 	headerJSON

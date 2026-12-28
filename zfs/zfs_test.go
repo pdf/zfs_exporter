@@ -152,9 +152,13 @@ func TestPoolProperties(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[string]string{`health`: `ONLINE`, `size`: `996432412672`, `dedupratio`: `1.00`}
-			if !reflect.DeepEqual(got.Properties(), want) {
-				t.Errorf("Properties() = %v, want %v", got.Properties(), want)
+			want := &zfs.PoolProperties{
+				Health:     zfs.PoolOnline,
+				Size:       zfs.Uint64{Value: 996432412672, Set: true},
+				DedupRatio: zfs.Multiplier{Value: 1, Set: true},
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("Properties() = %+v, want %+v", got, want)
 			}
 		})
 }
@@ -207,12 +211,8 @@ func TestPoolPropertiesJSONErrors(t *testing.T) {
 
 const datasetGetJSON = `{"output_version":{"command":"zfs get","vers_major":0,"vers_minor":1},"datasets":{"tank":{"name":"tank","type":"FILESYSTEM","pool":"tank","createtxg":"1","properties":{"used":{"value":"1024","source":{"type":"NONE","data":"-"}},"keystatus":{"value":"-","source":{"type":"NONE","data":"-"}}}},"tank/home":{"name":"tank/home","type":"FILESYSTEM","pool":"tank","createtxg":"6","properties":{"used":{"value":"512","source":{"type":"NONE","data":"-"}},"keystatus":{"value":"available","source":{"type":"NONE","data":"-"}}}}}}`
 
-func datasetMap(ds []zfs.DatasetProperties) map[string]map[string]string {
-	result := make(map[string]map[string]string, len(ds))
-	for _, d := range ds {
-		result[d.DatasetName()] = d.Properties()
-	}
-	return result
+func used(name string, v uint64) *zfs.DatasetProperties {
+	return &zfs.DatasetProperties{Name: name, Used: zfs.Uint64{Value: v, Set: true}}
 }
 
 func TestDatasetProperties(t *testing.T) {
@@ -226,12 +226,10 @@ func TestDatasetProperties(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := map[string]map[string]string{
-				`tank`:      {`used`: `1024`, `keystatus`: `-`},
-				`tank/home`: {`used`: `512`, `keystatus`: `available`},
-			}
-			if got := datasetMap(ds); !reflect.DeepEqual(got, want) {
-				t.Errorf("Properties() = %v, want %v", got, want)
+			tank, home := used(`tank`, 1024), used(`tank/home`, 512)
+			tank.Keystatus, home.Keystatus = zfs.KeystatusNone, zfs.KeystatusAvailable
+			if want := []*zfs.DatasetProperties{tank, home}; !reflect.DeepEqual(ds, want) {
+				t.Errorf("Properties() = %+v, want %+v", ds, want)
 			}
 		})
 }
@@ -245,12 +243,8 @@ func TestDatasetPropertiesJSONSnapshots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]map[string]string{
-		`tank@daily`:      {`used`: `0`},
-		`tank/home@daily`: {`used`: `4096`},
-	}
-	if got := datasetMap(ds); !reflect.DeepEqual(got, want) {
-		t.Errorf("Properties() = %v, want %v", got, want)
+	if want := []*zfs.DatasetProperties{used(`tank/home@daily`, 4096), used(`tank@daily`, 0)}; !reflect.DeepEqual(ds, want) {
+		t.Errorf("Properties() = %+v, want %+v", ds, want)
 	}
 }
 
@@ -353,4 +347,44 @@ func TestCommandFailsToStart(t *testing.T) {
 	if _, err := c.PoolNames(); !errors.Is(err, errStart) {
 		t.Errorf("PoolNames() error = %v, want %v", err, errStart)
 	}
+}
+
+func TestUnsetProperties(t *testing.T) {
+	both(t,
+		[]any{`zfs`, `get`, `-Hprt`, `snapshot`, `-o`, `name,property,value`, `logicalused,snapshot_limit,used`, `tank`},
+		"tank@daily\tlogicalused\t-\ntank@daily\tsnapshot_limit\tnone\ntank@daily\tused\t0\n",
+		[]any{`zfs`, `get`, `-jpr`, `-t`, `snapshot`, `logicalused,snapshot_limit,used`, `tank`},
+		`{"output_version":{"command":"zfs get","vers_major":0,"vers_minor":1},"datasets":{"tank@daily":{"name":"tank@daily","type":"SNAPSHOT","pool":"tank","createtxg":"10","dataset":"tank","snapshot_name":"daily","properties":{"logicalused":{"value":"-","source":{"type":"NONE","data":"-"}},"snapshot_limit":{"value":"none","source":{"type":"DEFAULT","data":"-"}},"used":{"value":"0","source":{"type":"NONE","data":"-"}}}}}}`,
+		func(t *testing.T, c zfs.Client) {
+			ds, err := c.Datasets(`tank`, zfs.DatasetSnapshot).Properties(`logicalused`, `snapshot_limit`, `used`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := []*zfs.DatasetProperties{used(`tank@daily`, 0)}; !reflect.DeepEqual(ds, want) {
+				t.Errorf("Properties() = %+v, want %+v: unset values stay unset", ds, want)
+			}
+		})
+}
+
+func TestUnsupportedPropertyText(t *testing.T) {
+	r := mock_zfs.NewMockRunner(gomock.NewController(t))
+	c := textClient(t, r)
+	r.EXPECT().Run(`zpool`, `get`, `-Hpo`, `name,property,value`, `compression`, `tank`).Return(stdout("tank\tcompression\toff\n"), nil)
+
+	if _, err := c.Pool(`tank`).Properties(`compression`); !errors.Is(err, zfs.ErrUnsupportedProperty) {
+		t.Errorf("Properties() error = %v, want ErrUnsupportedProperty", err)
+	}
+}
+
+func TestInvalidValue(t *testing.T) {
+	both(t,
+		[]any{`zpool`, `get`, `-Hpo`, `name,property,value`, `health`, `tank`},
+		"tank\thealth\tBROKEN\n",
+		[]any{`zpool`, `get`, `-jp`, `health`, `tank`},
+		strings.Replace(poolGetJSON, `"ONLINE","source"`, `"BROKEN","source"`, 1),
+		func(t *testing.T, c zfs.Client) {
+			if _, err := c.Pool(`tank`).Properties(`health`); err == nil || !strings.Contains(err.Error(), `BROKEN`) {
+				t.Errorf("Properties() error = %v, want the unknown status", err)
+			}
+		})
 }

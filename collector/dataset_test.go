@@ -172,6 +172,32 @@ zfs_dataset_available_bytes{name="testpool1/test",pool="testpool1",type="filesys
 `,
 		},
 		{
+			name:           `unset values`,
+			kinds:          []zfs.DatasetKind{zfs.DatasetSnapshot},
+			pools:          []string{`testpool`},
+			propsRequested: []string{`available`, `used`, `keystatus`},
+			metricNames:    []string{`zfs_dataset_available_bytes`, `zfs_dataset_used_bytes`, `zfs_dataset_keystatus`},
+			propsResults: map[string][]datasetResults{
+				`testpool`: {
+					{
+						name: `testpool/test@snap`,
+						results: map[string]string{
+							`available`: `-`,
+							`used`:      `1024`,
+							`keystatus`: `-`,
+						},
+					},
+				},
+			},
+			metricResults: `# HELP zfs_dataset_keystatus Indicates if the encryption key is currently loaded [0: none, 1: available, 2: unavailable].
+# TYPE zfs_dataset_keystatus gauge
+zfs_dataset_keystatus{name="testpool/test@snap",pool="testpool",type="snapshot"} 0
+# HELP zfs_dataset_used_bytes The amount of space in bytes consumed by this dataset and all its descendents.
+# TYPE zfs_dataset_used_bytes gauge
+zfs_dataset_used_bytes{name="testpool/test@snap",pool="testpool",type="snapshot"} 1024
+`,
+		},
+		{
 			name:           `multiple collectors`,
 			kinds:          []zfs.DatasetKind{zfs.DatasetFilesystem, zfs.DatasetSnapshot, zfs.DatasetVolume},
 			pools:          []string{`testpool`},
@@ -192,27 +218,6 @@ zfs_dataset_available_bytes{name="testpool1/test",pool="testpool1",type="filesys
 zfs_dataset_available_bytes{name="testpool/test",pool="testpool",type="filesystem"} 1024
 zfs_dataset_available_bytes{name="testpool/test",pool="testpool",type="snapshot"} 1024
 zfs_dataset_available_bytes{name="testpool/test",pool="testpool",type="volume"} 1024
-`,
-		},
-		{
-			name:           `unsupported metric`,
-			kinds:          []zfs.DatasetKind{zfs.DatasetFilesystem},
-			pools:          []string{`testpool`},
-			propsRequested: []string{`unsupported`},
-			metricNames:    []string{`zfs_dataset_unsupported`},
-			propsResults: map[string][]datasetResults{
-				`testpool`: {
-					{
-						name: `testpool/test`,
-						results: map[string]string{
-							`unsupported`: `1024`,
-						},
-					},
-				},
-			},
-			metricResults: `# HELP zfs_dataset_unsupported !!! This property is unsupported, results are likely to be undesirable, please file an issue at https://github.com/pdf/zfs_exporter/issues to have this property supported !!!
-# TYPE zfs_dataset_unsupported gauge
-zfs_dataset_unsupported{name="testpool/test",pool="testpool",type="filesystem"} 1024
 `,
 		},
 	}
@@ -272,12 +277,10 @@ zfs_dataset_unsupported{name="testpool/test",pool="testpool",type="filesystem"} 
 							continue
 						}
 					}
-					zfsDatasetResults := make([]zfs.DatasetProperties, len(tc.propsResults[pool]))
+					zfsDatasetResults := make([]*zfs.DatasetProperties, len(tc.propsResults[pool]))
 					for i, propResults := range tc.propsResults[pool] {
-						zfsDatasetProperties := mock_zfs.NewMockDatasetProperties(ctrl)
-						zfsDatasetProperties.EXPECT().DatasetName().Return(propResults.name).Times(2)
-						zfsDatasetProperties.EXPECT().Properties().Return(propResults.results).Times(1)
-						zfsDatasetResults[i] = zfsDatasetProperties
+						zfsDatasetResults[i] = decodeProperties[zfs.DatasetProperties](t, propResults.results)
+						zfsDatasetResults[i].Name = propResults.name
 					}
 					zfsDatasets := mock_zfs.NewMockDatasets(ctrl)
 					zfsDatasets.EXPECT().Properties(tc.propsRequested).Return(zfsDatasetResults, nil).Times(1)

@@ -8,7 +8,10 @@ import (
 // poolsJSON is the layout shared by `zpool list -j` and `zpool get -j`.
 type poolsJSON struct {
 	headerJSON
-	Pools map[string]entityJSON `json:"pools"`
+	Pools map[string]struct {
+		Name       string         `json:"name"`
+		Properties PoolProperties `json:"properties"`
+	} `json:"pools"`
 }
 
 // poolListJSON is the output of `zpool list -j`.
@@ -36,7 +39,7 @@ func (p poolJSONImpl) Name() string {
 	return p.name
 }
 
-func (p poolJSONImpl) Properties(props ...string) (PoolProperties, error) {
+func (p poolJSONImpl) Properties(props ...string) (*PoolProperties, error) {
 	var v poolGetJSON
 	if err := executeJSON(p.run, &v, `zpool`, `get`, `-jp`, strings.Join(props, `,`), p.name); err != nil {
 		return nil, err
@@ -45,7 +48,7 @@ func (p poolJSONImpl) Properties(props ...string) (PoolProperties, error) {
 	if !ok || len(v.Pools) != 1 || pool.Name != p.name {
 		return nil, ErrInvalidOutput
 	}
-	return &poolPropertiesImpl{properties: pool.values()}, nil
+	return &pool.Properties, nil
 }
 
 // poolNamesJSON returns a list of available pool names

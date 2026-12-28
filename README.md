@@ -43,7 +43,7 @@ Flags:
                                  Properties to include for the dataset-filesystem collector, comma-separated.
       --[no-]collector.dataset-snapshot  
                                  Enable the dataset-snapshot collector (default: disabled)
-      --properties.dataset-snapshot="logicalused,referenced,used,written"  
+      --properties.dataset-snapshot="referenced,used,written"  
                                  Properties to include for the dataset-snapshot collector, comma-separated.
       --[no-]collector.dataset-volume  
                                  Enable the dataset-volume collector (default: enabled)

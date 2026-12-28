@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/pdf/zfs_exporter/v3/zfs"
 	"github.com/pdf/zfs_exporter/v3/zfs/mock_zfs"
 	"go.uber.org/mock/gomock"
 )
@@ -152,18 +153,19 @@ zfs_pool_health{pool="suspendedpool"} 6
 `,
 		},
 		{
-			name:           `unsupported metric`,
+			name:           `unset values`,
 			pools:          []string{`testpool`},
-			propsRequested: []string{`unsupported`},
-			metricNames:    []string{`zfs_pool_unsupported`},
+			propsRequested: []string{`expandsize`, `size`},
+			metricNames:    []string{`zfs_pool_expand_size_bytes`, `zfs_pool_size_bytes`},
 			propsResults: map[string]map[string]string{
 				`testpool`: {
-					`unsupported`: `1024`,
+					`expandsize`: `-`,
+					`size`:       `2048`,
 				},
 			},
-			metricResults: `# HELP zfs_pool_unsupported !!! This property is unsupported, results are likely to be undesirable, please file an issue at https://github.com/pdf/zfs_exporter/issues to have this property supported !!!
-# TYPE zfs_pool_unsupported gauge
-zfs_pool_unsupported{pool="testpool"} 1024
+			metricResults: `# HELP zfs_pool_size_bytes Total size in bytes of the storage pool.
+# TYPE zfs_pool_size_bytes gauge
+zfs_pool_size_bytes{pool="testpool"} 2048
 `,
 		},
 		{
@@ -212,10 +214,8 @@ zfs_pool_deduplication_ratio{pool="testpool"} 0.4
 						continue
 					}
 				}
-				zfsPoolProperties := mock_zfs.NewMockPoolProperties(ctrl)
-				zfsPoolProperties.EXPECT().Properties().Return(tc.propsResults[pool]).Times(1)
 				zfsPool := mock_zfs.NewMockPool(ctrl)
-				zfsPool.EXPECT().Properties(tc.propsRequested).Return(zfsPoolProperties, nil).Times(1)
+				zfsPool.EXPECT().Properties(tc.propsRequested).Return(decodeProperties[zfs.PoolProperties](t, tc.propsResults[pool]), nil).Times(1)
 				zfsClient.EXPECT().Pool(pool).Return(zfsPool).Times(1)
 			}
 
@@ -236,5 +236,64 @@ zfs_pool_deduplication_ratio{pool="testpool"} 0.4
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestUnsupportedProperties(t *testing.T) {
+	for name, factory := range map[string]factoryFunc{
+		`pool`:               newPoolCollector,
+		`dataset-filesystem`: newFilesystemCollector,
+		`dataset-snapshot`:   newSnapshotCollector,
+		`dataset-volume`:     newVolumeCollector,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := factory(logger, nil, []string{`unsupported`})
+			want := `--properties.` + name + `: unsupported property "unsupported"`
+			if err == nil || !strings.HasPrefix(err.Error(), want) {
+				t.Errorf("error = %v, want %s", err, want)
+			}
+		})
+	}
+}
+
+func TestCheckCollectors(t *testing.T) {
+	states := map[string]State{
+		`pool`: {
+			Name:       `pool`,
+			Enabled:    boolPointer(true),
+			Properties: stringPointer(`health,compression`),
+			factory:    newPoolCollector,
+		},
+		`dataset-volume`: {
+			Name:       `dataset-volume`,
+			Enabled:    boolPointer(false),
+			Properties: stringPointer(`unsupported`),
+			factory:    newVolumeCollector,
+		},
+	}
+	err := checkCollectors(states)
+	if err == nil || !strings.Contains(err.Error(), `--properties.pool: unsupported property "compression"`) {
+		t.Errorf("checkCollectors() = %v, want the pool collector's unsupported property", err)
+	}
+
+	*states[`pool`].Properties = `health,size`
+	if err = checkCollectors(states); err != nil {
+		t.Errorf("checkCollectors() = %v, want none: disabled collectors are not checked", err)
+	}
+}
+
+func TestDefaultProperties(t *testing.T) {
+	for name, state := range map[string]struct {
+		factory factoryFunc
+		props   string
+	}{
+		`pool`:               {newPoolCollector, defaultPoolProps},
+		`dataset-filesystem`: {newFilesystemCollector, defaultFilesystemProps},
+		`dataset-snapshot`:   {newSnapshotCollector, defaultSnapshotProps},
+		`dataset-volume`:     {newVolumeCollector, defaultVolumeProps},
+	} {
+		if _, err := state.factory(logger, nil, splitProps(state.props)); err != nil {
+			t.Errorf("%s defaults: %v", name, err)
+		}
 	}
 }
