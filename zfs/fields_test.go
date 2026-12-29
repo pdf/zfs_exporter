@@ -15,6 +15,15 @@ func TestFields(t *testing.T) {
 	if _, err := Fields[PoolStatus](); err != nil {
 		t.Error(err)
 	}
+	if _, err := Fields[ScanStatus](); err != nil {
+		t.Error(err)
+	}
+	if _, err := Fields[VdevStatus](); err != nil {
+		t.Error(err)
+	}
+	if _, err := Fields[SpareStatus](); err != nil {
+		t.Error(err)
+	}
 	if _, err := Fields[DatasetProperties](); err != nil {
 		t.Error(err)
 	}

@@ -400,7 +400,7 @@ func TestPoolStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := &zfs.PoolStatus{ErrorCount: zfs.JSONOnly[zfs.Uint64]{Value: zfs.Uint64{Value: 3, Set: true}}}
+	want := &zfs.PoolStatus{ErrorCount: zfs.JSONOnly[zfs.Uint64]{Value: zfs.Uint64{Value: 3, Set: true}}, Vdevs: map[string]*zfs.VdevStatus{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Status() = %+v, want %+v", got, want)
 	}
