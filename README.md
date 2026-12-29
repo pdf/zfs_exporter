@@ -56,6 +56,18 @@ Flags:
                                  Enable the pool-status collector (default: enabled)
       --properties.pool-status="error_count"  
                                  Properties to include for the pool-status collector, comma-separated.
+      --[no-]collector.pool-status-scan  
+                                 Enable the pool-status-scan collector (default: enabled)
+      --properties.pool-status-scan="state,start_time,end_time,to_examine,examined,issued,processed,errors"  
+                                 Properties to include for the pool-status-scan collector, comma-separated.
+      --[no-]collector.pool-status-vdev  
+                                 Enable the pool-status-vdev collector (default: enabled)
+      --properties.pool-status-vdev="state,read_errors,write_errors,checksum_errors,slow_ios"  
+                                 Properties to include for the pool-status-vdev collector, comma-separated.
+      --[no-]collector.pool-status-spare  
+                                 Enable the pool-status-spare collector (default: enabled)
+      --properties.pool-status-spare="state"  
+                                 Properties to include for the pool-status-spare collector, comma-separated.
       --web.telemetry-path="/metrics"  
                                  Path under which to expose metrics.
       --[no-]web.disable-exporter-metrics  
@@ -85,7 +97,7 @@ Collectors that are enabled by default can be negated by prefixing the flag with
 zfs_exporter --no-collector.dataset-filesystem
 ```
 
-The `--properties.*` flags take the names of ZFS properties, as listed in `man zpoolprops` and `man zfsprops`. The exception is `--properties.pool-status`, which takes the names of fields in the output of `zpool status -j`. The `pool-status` collector needs OpenZFS 2.3 or later, and is skipped with a warning on older versions.
+The `--properties.*` flags take the names of ZFS properties, as listed in `man zpoolprops` and `man zfsprops`. The exception is the `--properties.pool-status*` flags, which take the names of fields in the output of `zpool status -j`: the pool's, its `scan_stats`, each vdev's, and each of its `spares`. The `pool-status*` collectors need OpenZFS 2.3 or later, and are skipped with a warning on older versions.
 
 ## Container
 
