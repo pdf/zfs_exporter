@@ -1,3 +1,11 @@
+## [3.1.0](https://github.com/pdf/zfs_exporter/compare/v3.0.0...v3.1.0) (2027-01-02)
+
+
+### Features
+
+* **collector:** Add a mountpoint label to dataset metrics ([7d01d89](https://github.com/pdf/zfs_exporter/commit/7d01d89a2b6c9fddba0468a9c86e984c22409bb3)), closes [#22](https://github.com/pdf/zfs_exporter/issues/22)
+
+
 ## [3.0.0](https://github.com/pdf/zfs_exporter/compare/v2.5.2...v3.0.0) (2027-01-02)
 
 
