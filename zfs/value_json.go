@@ -21,6 +21,8 @@ func (j *JSONOnly[T]) UnmarshalText([]byte) error { return ErrRequiresJSON }
 
 func (j *JSONOnly[T]) Float64() (float64, bool) { return j.unwrap().(Value).Float64() }
 
+func (j *JSONOnly[T]) Label() string { return j.unwrap().(LabelValue).Label() }
+
 func (j *JSONOnly[T]) unwrap() any { return &j.Value }
 
 // jsonOnly is implemented by every JSONOnly[T].

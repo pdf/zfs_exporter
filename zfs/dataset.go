@@ -64,6 +64,7 @@ type DatasetProperties struct {
 	Keystatus            Keystatus  `json:"keystatus" zfs_metric:"keystatus" zfs_help:"Indicates if the encryption key is currently loaded."`
 	LogicalReferenced    Uint64     `json:"logicalreferenced" zfs_metric:"logical_referenced_bytes" zfs_help:"The amount of space that is \"logically\" accessible by this dataset. See the \"referenced_bytes\" property."`
 	LogicalUsed          Uint64     `json:"logicalused" zfs_metric:"logical_used_bytes" zfs_help:"The amount of space in bytes that is \"logically\" consumed by this dataset and all its descendents. See the \"used_bytes\" property."`
+	Mountpoint           String     `json:"mountpoint" zfs_label:"mountpoint"`
 	Quota                Uint64     `json:"quota" zfs_metric:"quota_bytes" zfs_help:"The maximum amount of space in bytes this dataset and its descendents can consume."`
 	RefCompressRatio     Multiplier `json:"refcompressratio" zfs_metric:"referenced_compression_ratio" zfs_help:"The ratio of compressed size vs uncompressed size for the referenced space of this dataset. See also the \"compression_ratio\" property."`
 	Referenced           Uint64     `json:"referenced" zfs_metric:"referenced_bytes" zfs_help:"The amount of data in bytes that is accessible by this dataset, which may or may not be shared with other datasets in the pool."`

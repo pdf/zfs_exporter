@@ -15,6 +15,14 @@ type Value interface {
 	Float64() (v float64, ok bool)
 }
 
+// LabelValue is a property value that can be reported as a metric label. Label
+// returns an empty string when the property is unset or was not requested,
+// which Prometheus treats as the label being absent.
+type LabelValue interface {
+	encoding.TextUnmarshaler
+	Label() string
+}
+
 // Legend describes a value type's codes for the metric's help text.
 type Legend interface {
 	Legend() string
@@ -140,6 +148,28 @@ func (o Bool) Float64() (float64, bool) {
 	}
 	return 0, o.Set
 }
+
+// String is a text property, reported as a label. Only "-" is unset: "none" is
+// kept, since it is a setting for properties such as mountpoint.
+type String struct {
+	Value string
+	Set   bool
+}
+
+func (s *String) UnmarshalJSON(b []byte) error { return unmarshalValue(b, s) }
+
+// UnmarshalText replaces invalid UTF-8, which paths may contain but label
+// values may not.
+func (s *String) UnmarshalText(b []byte) error {
+	*s = String{}
+	if string(b) == "-" {
+		return nil
+	}
+	*s = String{Value: strings.ToValidUTF8(string(b), "\uFFFD"), Set: true}
+	return nil
+}
+
+func (s String) Label() string { return s.Value }
 
 // enum returns a value's code: its index in states.
 func enum[S ~string](states []S, value S) (float64, bool) {

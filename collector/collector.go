@@ -77,46 +77,65 @@ type metricField[T any] struct {
 // metricFields are the reported fields of an entity struct (such as
 // zfs.PoolProperties), built from its struct tags: the zfs_prop or json name
 // selects a field, zfs_metric names its metric, and zfs_help describes it.
-type metricFields[T any] []metricField[T]
+// Fields with zfs_label are reported as labels on all of the metrics instead.
+type metricFields[T any] struct {
+	metrics []metricField[T]
+	labels  []zfs.LabelField[T]
+}
 
-// newMetricFields builds the metrics for T. A tag mistake panics at startup;
+// newMetricFields builds the metrics for T, with the given labels followed by
+// those from T's label fields. Every metric has all of the labels, whether or
+// not their properties are selected, because Prometheus requires collectors
+// that share a metric to agree on its labels. A tag mistake panics at startup;
 // the zfs package's tests check every entity struct's tags first.
 func newMetricFields[T any](subsystem string, labels ...string) metricFields[T] {
 	fields, err := zfs.Fields[T]()
 	if err != nil {
 		panic(err)
 	}
-	var m metricFields[T]
+	labelFields, err := zfs.LabelFields[T]()
+	if err != nil {
+		panic(err)
+	}
+	m := metricFields[T]{labels: labelFields}
+	labels = slices.Clone(labels)
+	for _, f := range labelFields {
+		labels = append(labels, f.Label)
+	}
 	for _, f := range fields {
 		kind := prometheus.GaugeValue
 		if f.Kind == zfs.Counter {
 			kind = prometheus.CounterValue
 		}
 		name := prometheus.BuildFQName(namespace, subsystem, f.Metric)
-		m = append(m, metricField[T]{field: f, name: name, desc: prometheus.NewDesc(name, f.Help, labels, nil), kind: kind})
+		m.metrics = append(m.metrics, metricField[T]{field: f, name: name, desc: prometheus.NewDesc(name, f.Help, labels, nil), kind: kind})
 	}
 	return m
 }
 
-// props lists the properties that can be selected, in field order.
+// props lists the properties that can be selected: metrics, then labels.
 func (m metricFields[T]) props() []string {
-	names := make([]string, len(m))
-	for i, f := range m {
-		names[i] = f.field.Prop
+	names := make([]string, 0, len(m.metrics)+len(m.labels))
+	for _, f := range m.metrics {
+		names = append(names, f.field.Prop)
+	}
+	for _, f := range m.labels {
+		names = append(names, f.Prop)
 	}
 	return names
 }
 
 // selection is the properties selected for a collector that its client can
-// provide, and their metrics. Collectors embed it.
+// provide, and their fields. Collectors embed it. Without any metrics there is
+// nothing to report, even if props has properties that are labels.
 type selection[T any] struct {
-	props   []string
-	metrics metricFields[T]
-	skip    []string
+	props  []string
+	fields metricFields[T]
+	skip   []string
 }
 
 func (s selection[T]) describe(ch chan<- *prometheus.Desc) {
-	s.metrics.describe(ch)
+	s.fields.describe(ch)
 }
 
 func (s selection[T]) skipped() []string {
@@ -127,42 +146,58 @@ func (s selection[T]) skipped() []string {
 // output if c does not have it. It returns an error naming the collector's flag
 // for the first property that is not supported.
 func (m metricFields[T]) selected(collector string, c zfs.Client, props []string) (selection[T], error) {
-	var s selection[T]
+	s := selection[T]{fields: metricFields[T]{labels: m.labels}}
 	for _, p := range props {
-		i := slices.IndexFunc(m, func(f metricField[T]) bool { return f.field.Prop == p })
-		if i < 0 {
-			return s, fmt.Errorf("--properties.%s: unsupported property %q, supported: %s", collector, p, strings.Join(m.props(), `,`))
-		}
 		if slices.Contains(s.props, p) || slices.Contains(s.skip, p) {
 			continue
 		}
-		if m[i].field.JSONOnly && !c.HasJSON() {
+		label := slices.IndexFunc(m.labels, func(f zfs.LabelField[T]) bool { return f.Prop == p })
+		metric := slices.IndexFunc(m.metrics, func(f metricField[T]) bool { return f.field.Prop == p })
+		var jsonOnly bool
+		switch {
+		case label >= 0:
+			jsonOnly = m.labels[label].JSONOnly
+		case metric >= 0:
+			jsonOnly = m.metrics[metric].field.JSONOnly
+		default:
+			return s, fmt.Errorf("--properties.%s: unsupported property %q, supported: %s", collector, p, strings.Join(m.props(), `,`))
+		}
+		if jsonOnly && !c.HasJSON() {
 			s.skip = append(s.skip, p)
 			continue
 		}
 		s.props = append(s.props, p)
-		s.metrics = append(s.metrics, m[i])
+		if metric >= 0 {
+			s.fields.metrics = append(s.fields.metrics, m.metrics[metric])
+		}
 	}
 	return s, nil
 }
 
 func (m metricFields[T]) describe(ch chan<- *prometheus.Desc) {
-	for _, f := range m {
+	for _, f := range m.metrics {
 		ch <- f.desc
 	}
 }
 
 // send reports each metric whose value is set in v. Values that ZFS reports
-// as unset ("-" or "none") are not reported.
+// as unset ("-" or "none") are not reported. labelValues identify the entity;
+// the values of label fields are added from v.
 func (m metricFields[T]) send(ch chan<- metric, v *T, labelValues ...string) {
-	for _, f := range m {
+	allValues := slices.Clone(labelValues)
+	for _, f := range m.labels {
+		allValues = append(allValues, f.Value(v))
+	}
+	for _, f := range m.metrics {
 		x, ok := f.field.Value(v).Float64()
 		if !ok {
 			continue
 		}
 		ch <- metric{
+			// The cache key leaves out label fields, so that a change to one
+			// replaces the cached metric instead of adding a second series.
 			name:       expandMetricName(f.name, labelValues...),
-			prometheus: prometheus.MustNewConstMetric(f.desc, f.kind, x, labelValues...),
+			prometheus: prometheus.MustNewConstMetric(f.desc, f.kind, x, allValues...),
 		}
 	}
 }
