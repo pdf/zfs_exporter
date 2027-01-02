@@ -1,3 +1,36 @@
+## [3.0.0](https://github.com/pdf/zfs_exporter/compare/v2.5.2...v3.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **zfs:** Whilst the existing code continues to function, and
+users of OpenZFS versions that lack JSON support should continue to see
+existing metrics delivered as in the past, starting from this change new
+features may be implemented with support only for OpenZFS version 2.3 or
+later, so the module path and image tags move to v3.
+* **zfs:** Unsupported property names in the `--properties.*` flags
+are now an error at startup. Previously they were exported with a
+warning.
+* **zfs:** Properties that ZFS reports as unset (`-` or `none`) are
+no longer exported. Previously they were exported as 0, or as +Inf for
+ratios. The exception is `keystatus`, where `-` is still exported as
+none.
+* **zfs:** `logicalused` is no longer in the default properties for
+the dataset-snapshot collector, since ZFS does not report it for
+snapshots.
+
+### Features
+
+* **collector:** Add a pool-status collector ([80b4c0f](https://github.com/pdf/zfs_exporter/commit/80b4c0f990c5b9b7f166998fc482b34bb4b9cc84))
+* **zfs:** Consume JSON output when supported by the ZFS CLI ([476ece1](https://github.com/pdf/zfs_exporter/commit/476ece15be019b267cddafe86e00c46e65984c5a))
+* **zfs:** Parse properties into typed structs ([b19598f](https://github.com/pdf/zfs_exporter/commit/b19598fc62bc226a58c1c79020c9d59e92494449))
+
+
+### Code Refactoring
+
+* **zfs:** Rename PoolStatus to PoolHealth ([7471b3b](https://github.com/pdf/zfs_exporter/commit/7471b3be4284b634e6b4246eabf9c95795835e59))
+
+
 ### [2.5.2](https://github.com/pdf/zfs_exporter/compare/v2.5.1...v2.5.2) (2026-11-15)
 
 
