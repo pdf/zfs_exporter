@@ -22,6 +22,7 @@ const (
 
 	subsystemDataset = `dataset`
 	subsystemPool    = `pool`
+	subsystemVdev    = `vdev`
 )
 
 var (
