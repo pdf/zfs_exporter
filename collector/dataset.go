@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	defaultFilesystemProps = `available,logicalused,quota,referenced,used,usedbydataset,written`
+	defaultFilesystemProps = `available,logicalused,mountpoint,quota,referenced,used,usedbydataset,written`
 	defaultSnapshotProps   = `referenced,used,written`
 	defaultVolumeProps     = `available,logicalused,referenced,used,usedbydataset,volsize,written`
 )
@@ -28,7 +28,7 @@ type datasetCollector struct {
 }
 
 func (c *datasetCollector) update(ch chan<- metric, pools []string, excludes regexpCollection) error {
-	if len(c.props) == 0 {
+	if len(c.fields.metrics) == 0 {
 		return nil
 	}
 
@@ -48,7 +48,7 @@ func (c *datasetCollector) updatePoolMetrics(ch chan<- metric, pool string, excl
 		if excludes.MatchString(dataset.Name) {
 			continue
 		}
-		c.metrics.send(ch, dataset, dataset.Name, pool, string(c.kind))
+		c.fields.send(ch, dataset, dataset.Name, pool, string(c.kind))
 	}
 
 	return nil

@@ -31,7 +31,7 @@ func (c *poolStatusCollector) update(ch chan<- metric, pools []string, excludes 
 		if err != nil {
 			return err
 		}
-		c.metrics.send(ch, status, pool)
+		c.fields.send(ch, status, pool)
 		return nil
 	})
 }

@@ -18,6 +18,15 @@ func TestFields(t *testing.T) {
 	if _, err := Fields[DatasetProperties](); err != nil {
 		t.Error(err)
 	}
+	if _, err := LabelFields[PoolProperties](); err != nil {
+		t.Error(err)
+	}
+	if _, err := LabelFields[PoolStatus](); err != nil {
+		t.Error(err)
+	}
+	if _, err := LabelFields[DatasetProperties](); err != nil {
+		t.Error(err)
+	}
 }
 
 // floatOnly has Float64 but cannot be parsed.
@@ -60,6 +69,30 @@ func TestFieldsRejectsBadTags(t *testing.T) {
 		"metric without help": func() error {
 			_, err := Fields[struct {
 				Used Uint64 `json:"used" zfs_metric:"used_bytes"`
+			}]()
+			return err
+		},
+		"label on a type without Label": func() error {
+			_, err := LabelFields[struct {
+				Used Uint64 `json:"used" zfs_label:"used"`
+			}]()
+			return err
+		},
+		"JSONOnly label on a type without Label": func() error {
+			_, err := LabelFields[struct {
+				Used JSONOnly[Uint64] `json:"used" zfs_label:"used"`
+			}]()
+			return err
+		},
+		"label without a property name": func() error {
+			_, err := LabelFields[struct {
+				Path String `zfs_label:"path"`
+			}]()
+			return err
+		},
+		"label and metric": func() error {
+			_, err := LabelFields[struct {
+				Path String `json:"path" zfs_label:"path" zfs_metric:"path" zfs_help:"Both."`
 			}]()
 			return err
 		},
@@ -115,6 +148,36 @@ func TestUnset(t *testing.T) {
 	}
 }
 
+// TestString checks label values from both backends.
+func TestString(t *testing.T) {
+	for value, want := range map[string]string{
+		"/tank/home": "/tank/home",
+		"none":       "none",
+		"legacy":     "legacy",
+		"-":          "",
+	} {
+		var text, js DatasetProperties
+		if err := setProperty(&text, "mountpoint", value); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(`{"mountpoint": {"value": "`+value+`", "source": {"type": "LOCAL", "data": "-"}}}`), &js); err != nil {
+			t.Fatal(err)
+		}
+		if text.Mountpoint.Label() != want || js.Mountpoint.Label() != want {
+			t.Errorf("mountpoint %q = %q from text, %q from JSON, want %q", value, text.Mountpoint.Label(), js.Mountpoint.Label(), want)
+		}
+	}
+
+	// Prometheus rejects label values that are not UTF-8.
+	var d DatasetProperties
+	if err := setProperty(&d, "mountpoint", "/tank/\xff"); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := d.Mountpoint.Label(), "/tank/\uFFFD"; got != want {
+		t.Errorf("mountpoint = %q, want %q", got, want)
+	}
+}
+
 // TestFieldsJSONOnly checks that a JSONOnly field is marked, and keeps the legend of
 // the type it wraps.
 func TestFieldsJSONOnly(t *testing.T) {
@@ -130,6 +193,29 @@ func TestFieldsJSONOnly(t *testing.T) {
 	}
 	if want := "State [" + PoolOnline.Legend() + "]."; fields[0].Help != want {
 		t.Errorf("Help = %q, want %q", fields[0].Help, want)
+	}
+}
+
+// TestLabelFieldsJSONOnly checks that a JSONOnly label is marked, and reports
+// the value of the type it wraps.
+func TestLabelFieldsJSONOnly(t *testing.T) {
+	type entity struct {
+		Path JSONOnly[String] `json:"path" zfs_label:"path"`
+		Name String           `json:"name" zfs_label:"name"`
+	}
+	fields, err := LabelFields[entity]()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fields[0].JSONOnly || fields[1].JSONOnly {
+		t.Errorf("JSONOnly = %v, %v, want true, false", fields[0].JSONOnly, fields[1].JSONOnly)
+	}
+	var v entity
+	if err = json.Unmarshal([]byte(`{"path": {"value": "/tank"}}`), &v); err != nil {
+		t.Fatal(err)
+	}
+	if got := fields[0].Value(&v); got != "/tank" {
+		t.Errorf("Value() = %q, want /tank", got)
 	}
 }
 

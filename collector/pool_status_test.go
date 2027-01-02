@@ -105,7 +105,7 @@ func TestSelectedSkipsJSONOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Equal(s.props, []string{`size`}) || !slices.Equal(s.metrics.props(), s.props) || !slices.Equal(s.skipped(), []string{`errors`}) {
-		t.Errorf("props = %v, metrics = %v, skipped = %v, want size, size, errors", s.props, s.metrics.props(), s.skipped())
+	if !slices.Equal(s.props, []string{`size`}) || !slices.Equal(s.fields.props(), s.props) || !slices.Equal(s.skipped(), []string{`errors`}) {
+		t.Errorf("props = %v, metrics = %v, skipped = %v, want size, size, errors", s.props, s.fields.props(), s.skipped())
 	}
 }

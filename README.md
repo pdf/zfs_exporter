@@ -39,7 +39,7 @@ Flags:
   -h, --[no-]help                Show context-sensitive help (also try --help-long and --help-man).
       --[no-]collector.dataset-filesystem  
                                  Enable the dataset-filesystem collector (default: enabled)
-      --properties.dataset-filesystem="available,logicalused,quota,referenced,used,usedbydataset,written"  
+      --properties.dataset-filesystem="available,logicalused,mountpoint,quota,referenced,used,usedbydataset,written"  
                                  Properties to include for the dataset-filesystem collector, comma-separated.
       --[no-]collector.dataset-snapshot  
                                  Enable the dataset-snapshot collector (default: disabled)
@@ -86,6 +86,8 @@ zfs_exporter --no-collector.dataset-filesystem
 ```
 
 The `--properties.*` flags take the names of ZFS properties, as listed in `man zpoolprops` and `man zfsprops`. The exception is `--properties.pool-status`, which takes the names of fields in the output of `zpool status -j`. The `pool-status` collector needs OpenZFS 2.3 or later, and is skipped with a warning on older versions.
+
+The `mountpoint` property is not a metric of its own: selecting it sets the `mountpoint` label on all of the collector's `zfs_dataset_*` metrics. It is selected by default for filesystems only, since volumes and snapshots have no mountpoint. The label is empty, which Prometheus treats as absent, where the property is not selected or does not apply. Filesystems without a mountpoint path have `none` or `legacy`, as ZFS reports them. It is the configured property, not whether the filesystem is mounted, so several filesystems can have the same value (boot environments, for example, usually all have `/`).
 
 ## Container
 

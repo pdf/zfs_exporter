@@ -38,7 +38,7 @@ func (c *poolCollector) updatePoolMetrics(ch chan<- metric, pool string) error {
 		return err
 	}
 
-	c.metrics.send(ch, props, pool)
+	c.fields.send(ch, props, pool)
 	return nil
 }
 
